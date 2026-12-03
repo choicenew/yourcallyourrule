@@ -1,13 +1,38 @@
 import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:pyro_phone_lookup_plugin_protocol/pyro_phone_lookup_plugin_protocol.dart';
-import 'package:yourcallyourrule/features/common/value_objects/phone_number.dart';
 import 'package:pyro_phone_call_filter_protocol/pyro_phone_call_filter_protocol.dart';
+import 'package:yourcallyourrule/features/common/value_objects/phone_number.dart';
+import 'package:yourcallyourrule/features/config/data/repositories/config_repository.dart';
 import 'package:yourcallyourrule/features/phone_caller_identity/services/caller_identity_service.dart';
 import 'package:yourcallyourrule/features/local_filter/config/local_count_filter_config.dart';
-import 'package:yourcallyourrule/features/local_filter/provider/local_count_filter_provider.dart';
 
 part 'local_count_filter_service.g.dart';
+
+@riverpod
+class LocalCountFilterConfigNotifier extends _$LocalCountFilterConfigNotifier {
+  static const String _configKey = 'config_local_count_filter';
+
+  ConfigRepository get _configRepo => ref.read(configRepositoryProvider);
+
+  @override
+  Future<LocalCountFilterConfig> build() async {
+    final configMap = await _configRepo.getConfig(_configKey);
+    if (configMap != null) {
+      return LocalCountFilterConfig.fromMap(configMap);
+    }
+    return LocalCountFilterConfig();
+  }
+
+  Future<void> updateConfig(LocalCountFilterConfig newConfig) async {
+    state = AsyncValue.data(newConfig);
+    try {
+      await _configRepo.saveConfig(_configKey, newConfig.toMap());
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+}
 
 @riverpod
 LocalCountFilterService localCountFilterService(Ref ref) {

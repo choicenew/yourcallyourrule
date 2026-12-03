@@ -3,9 +3,39 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:pyro_phone_remote_filter_protocol/pyro_phone_remote_filter_protocol.dart';
 import 'package:yourcallyourrule/features/common/value_objects/phone_number.dart';
 import 'package:yourcallyourrule/features/common/value_objects/rule_action.dart';
+import 'package:yourcallyourrule/features/config/data/repositories/config_repository.dart';
 import 'package:yourcallyourrule/features/remote_filter/data/repositories/remote_number_repository_impl.dart';
+import 'package:yourcallyourrule/features/remote_filter/config/remote_number_filter_config.dart';
 
 part 'remote_number_service.g.dart';
+
+@riverpod
+class RemoteNumberFilterConfigNotifier extends _$RemoteNumberFilterConfigNotifier {
+  static const String _configKey = 'config_remote_number_filter';
+
+  ConfigRepository get _configRepo => ref.read(configRepositoryProvider);
+
+  @override
+  Future<RemoteNumberFilterConfig> build() async {
+    final configMap = await _configRepo.getConfig(_configKey);
+    final config = configMap != null
+        ? RemoteNumberFilterConfig.fromMap(configMap)
+        : RemoteNumberFilterConfig();
+
+    ref.read(remoteNumberServiceProvider).setCountThreshold(config.countThreshold);
+    return config;
+  }
+
+  Future<void> updateConfig(RemoteNumberFilterConfig newConfig) async {
+    state = AsyncValue.data(newConfig);
+    try {
+      await _configRepo.saveConfig(_configKey, newConfig.toMap());
+      ref.read(remoteNumberServiceProvider).setCountThreshold(newConfig.countThreshold);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+}
 
 /// RemoteNumberService 的 @riverpod Provider
 @riverpod
@@ -37,7 +67,6 @@ class RemoteNumberService {
 
   int get countThreshold => _countThreshold;
 
-  @override
   Future<List<RemoteNumberEntry>> getAll() async {
     return await _remoteNumberRepository.getAll();
   }
@@ -46,7 +75,6 @@ class RemoteNumberService {
     return await getAll();
   }
 
-  @override
   Future<RemoteNumberEntry?> getByPhoneNumber(PhoneNumber phoneNumber) async {
     return await _remoteNumberRepository.getByPhoneNumber(phoneNumber);
   }
@@ -57,7 +85,6 @@ class RemoteNumberService {
     return await getByPhoneNumber(phoneNumber);
   }
 
-  @override
   Future<RemoteNumberEntry> add(
     RemoteNumberEntry entity, {
     String? countryIsoCode,
@@ -75,7 +102,6 @@ class RemoteNumberService {
     return await add(entity, countryIsoCode: countryIsoCode);
   }
 
-  @override
   Future<RemoteNumberEntry> update(
     RemoteNumberEntry entity, {
     String? countryIsoCode,
@@ -93,7 +119,6 @@ class RemoteNumberService {
     return await update(entity, countryIsoCode: countryIsoCode);
   }
 
-  @override
   Future<bool> delete(RemoteNumberEntry entity) async {
     return await _remoteNumberRepository.delete(entity);
   }
@@ -102,7 +127,6 @@ class RemoteNumberService {
     return await delete(entity);
   }
 
-  @override
   Future<bool> deleteByPhoneNumber(PhoneNumber phoneNumber) async {
     return await _remoteNumberRepository.deleteById(phoneNumber.value);
   }
