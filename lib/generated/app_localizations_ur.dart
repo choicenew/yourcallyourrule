@@ -2258,6 +2258,30 @@ class AppLocalizationsUr extends AppLocalizations {
       'سپیم کالز اور پیغامات کو ایک کلک سے بلاک کرنا، بلاکنگ کے اصولوں کو اپنی مرضی کے مطابق بنانا، اور آپ کو ایک پرسکون ماحول فراہم کرنا۔';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'نامعلوم کالز کو خود بخود پہچانیں، مشتبہ نمبرز کو مارک کریں، اور اپنی کال کی حفاظت کریں۔';
 

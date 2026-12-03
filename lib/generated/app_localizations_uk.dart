@@ -2280,6 +2280,30 @@ class AppLocalizationsUk extends AppLocalizations {
       'Блокування спам-дзвінків та повідомлень в один клік, налаштування правил блокування та забезпечення тихого середовища.';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'Автоматично ідентифікуйте невідомі дзвінки, позначайте підозрілі номери та захищайте свою безпеку дзвінків.';
 

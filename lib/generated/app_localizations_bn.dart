@@ -2262,6 +2262,30 @@ class AppLocalizationsBn extends AppLocalizations {
       'স্প্যাম কল এবং মেসেজ এক-ক্লিক ব্লক করুন, ব্লকিং নিয়ম কাস্টমাইজ করুন এবং আপনাকে একটি শান্ত পরিবেশ দিন।';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'অজানা কলগুলি স্বয়ংক্রিয়ভাবে সনাক্ত করুন, সন্দেহজনক নম্বর চিহ্নিত করুন এবং আপনার কলের সুরক্ষা নিশ্চিত করুন।';
 

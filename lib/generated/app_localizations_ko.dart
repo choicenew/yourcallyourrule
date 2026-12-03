@@ -2193,6 +2193,30 @@ class AppLocalizationsKo extends AppLocalizations {
       '스팸 통화 및 메시지 원클릭 차단, 차단 규칙 사용자 지정, 조용한 환경 제공.';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       '알 수 없는 전화를 자동으로 식별하고, 의심스러운 번호를 표시하며, 통화 안전을 보호합니다.';
 

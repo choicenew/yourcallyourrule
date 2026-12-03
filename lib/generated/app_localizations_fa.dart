@@ -2254,6 +2254,30 @@ class AppLocalizationsFa extends AppLocalizations {
       'مسدود کردن یک کلیکی تماس ها و پیام های اسپم، سفارشی سازی قوانین مسدودسازی، و ارائه یک محیط آرام به شما.';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'شناسایی خودکار تماس های ناشناس، علامت گذاری شماره های مشکوک، و محافظت از امنیت تماس شما.';
 

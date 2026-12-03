@@ -2255,6 +2255,30 @@ class AppLocalizationsMy extends AppLocalizations {
       'Spam ခေါ်ဆိုမှုများနှင့် မက်ဆေ့ခ်ျများကို တစ်ချက်နှိပ်ရုံဖြင့် ပိတ်ဆို့ပါ၊ ပိတ်ဆို့ရေး စည်းမျဉ်းများကို စိတ်ကြိုက်ပြုလုပ်ပါ၊ သင့်အား တိတ်ဆိတ်သော ပတ်ဝန်းကျင်ကို ပေးပါ။';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'အမည်မသိ ခေါ်ဆိုမှုများကို အလိုအလျောက် မှတ်မိပါ၊ သံသယဖြစ်ဖွယ် နံပါတ်များကို မှတ်သားပါ၊ သင့်ခေါ်ဆိုမှု လုံခြုံရေးကို ကာကွယ်ပါ။';
 

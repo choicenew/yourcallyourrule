@@ -2243,6 +2243,30 @@ class AppLocalizationsTh extends AppLocalizations {
       'บล็อกสายเรียกเข้าและข้อความสแปมด้วยคลิกเดียว, ปรับแต่งกฎการบล็อก, และมอบสภาพแวดล้อมที่เงียบสงบให้คุณ';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'ระบุสายเรียกเข้าที่ไม่รู้จักโดยอัตโนมัติ, ตั้งค่าหมายเลขที่น่าสงสัย, และปกป้องความปลอดภัยการโทรของคุณ';
 

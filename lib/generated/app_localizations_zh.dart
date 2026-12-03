@@ -2162,6 +2162,27 @@ class AppLocalizationsZh extends AppLocalizations {
       '一键拦截垃圾来电和短信，自定义拦截规则，给您一个安静的环境。';
 
   @override
+  String get onboardingIncomingLabelActionsTitle => '来电标记分类处置动作';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      '为不同标记分类设置来电处置规则：允许放行、立即拒接挂断、或静音响铃不打扰。';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      '点击下方分类设置对应来电处置动作（允许 / 挂断 / 静音）：';
+
+  @override
+  String get onboardingOutboundProtectionTitle => '去电防护与呼出重定向';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      '呼出时自动识别高危险及高扣费号码，选中的分类将在拨出前触发重定向安全警告与拦截。';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction => '勾选拨出时需要重定向预警的号码分类：';
+
+  @override
   String get onboardingSmartCallerIdDescription => '自动识别未知来电，标记可疑号码，保护您的通话安全。';
 
   @override

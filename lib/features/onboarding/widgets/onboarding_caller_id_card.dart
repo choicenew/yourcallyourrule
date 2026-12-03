@@ -4,7 +4,7 @@ import 'package:yourcallyourrule/features/phone_call/call_overlay/providers/call
 import 'package:yourcallyourrule/features/permissions/services/permission_service_impl.dart';
 import 'package:yourcallyourrule/generated/app_localizations.dart';
 
-/// 引导页 4：可选悬浮窗 (Overlay) 来电弹窗样式与权限控制卡片组件
+/// 引导页：可选悬浮窗 (Overlay) 来电弹窗样式与权限控制卡片组件
 class OnboardingCallerIdCard extends ConsumerStatefulWidget {
   const OnboardingCallerIdCard({super.key});
 
@@ -56,8 +56,9 @@ class _OnboardingCallerIdCardState extends ConsumerState<OnboardingCallerIdCard>
     final nameColor = config?.textNameColor ?? theme.colorScheme.onSurfaceVariant;
     final fontSize = config?.numberFontSize ?? 16.0;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

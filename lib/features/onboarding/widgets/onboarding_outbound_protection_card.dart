@@ -20,18 +20,18 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
     final blockedLabels = ref.watch(outboundBlockedLabelsProvider);
     final outboundNotifier = ref.read(outboundBlockedLabelsProvider.notifier);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
           // 上层 Banner：去电拦截演示
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: isEnabled
                     ? theme.colorScheme.primary.withValues(alpha: 0.4)
@@ -40,8 +40,8 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
               boxShadow: [
                 BoxShadow(
                   color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -50,7 +50,7 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: isEnabled
                             ? theme.colorScheme.primaryContainer
@@ -60,22 +60,22 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
                       child: Icon(
                         Icons.phone_forwarded_rounded,
                         color: isEnabled ? theme.colorScheme.primary : theme.colorScheme.outline,
-                        size: 28,
+                        size: 24,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.callRedirectionSettingsTitle,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            l10n.onboardingOutboundProtectionTitle,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
-                            l10n.callRedirectionSettingsSubtitle,
-                            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                            l10n.onboardingOutboundProtectionDesc,
+                            style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -84,10 +84,10 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 // 演示高危号码防护提醒卡
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.errorContainer.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(12),
@@ -95,13 +95,13 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.shield_outlined, color: theme.colorScheme.error, size: 20),
-                      const SizedBox(width: 10),
+                      Icon(Icons.shield_outlined, color: theme.colorScheme.error, size: 18),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           l10n.fraudAlert,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: theme.colorScheme.onErrorContainer,
                           ),
@@ -112,18 +112,6 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            l10n.callRedirectionSettingsTitle,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.callRedirectionSettingsSubtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 16),
 
@@ -155,9 +143,9 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // 核心：自主勾选呼出重定向/防诈拦截的标签分类 (Outbound Label Redirection Selection)
+          // 核心：自主勾选呼出重定向/防诈拦截的标签分类
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -180,6 +168,11 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
                       style: TextStyle(fontSize: 11, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
                     ),
                   ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.onboardingOutboundLabelTapInstruction,
+                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -230,8 +223,6 @@ class OnboardingOutboundProtectionCard extends ConsumerWidget {
           ),
         ],
       ),
-      ),
     );
   }
 }
-

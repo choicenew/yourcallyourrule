@@ -4,7 +4,7 @@ import 'package:yourcallyourrule/features/phone_time_interception/provider/time_
 import 'package:yourcallyourrule/features/phone_time_interception/time_interceptor_config.dart';
 import 'package:yourcallyourrule/generated/app_localizations.dart';
 
-/// 引导页 6：时间段拦截与防打扰卡片组件
+/// 引导页：时间段拦截与防打扰卡片组件
 class OnboardingTimeInterceptorCard extends ConsumerWidget {
   const OnboardingTimeInterceptorCard({super.key});
 
@@ -20,8 +20,9 @@ class OnboardingTimeInterceptorCard extends ConsumerWidget {
     final isEnabled = config.shouldIntercept;
     final currentMinutes = config.duration.inMinutes;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

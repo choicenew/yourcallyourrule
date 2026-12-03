@@ -2270,6 +2270,30 @@ class AppLocalizationsHi extends AppLocalizations {
       'स्पैम कॉल और संदेशों का एक-क्लिक अवरोधन, अवरोधन नियमों को अनुकूलित करें, और आपको एक शांत वातावरण प्रदान करें।';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'अज्ञात कॉल की स्वचालित रूप से पहचान करें, संदिग्ध संख्याओं को चिह्नित करें, और अपनी कॉल सुरक्षा की रक्षा करें।';
 

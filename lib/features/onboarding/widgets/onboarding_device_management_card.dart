@@ -21,12 +21,13 @@ class _OnboardingDeviceManagementCardState extends ConsumerState<OnboardingDevic
 
     final isPrimary = _isPrimary;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // 上层：节点图示与角色对比 Banner (上下两层解耦布局)
+          // 上层：节点图示与角色对比 Banner
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -159,7 +160,7 @@ class _OnboardingDeviceManagementCardState extends ConsumerState<OnboardingDevic
           ),
           const SizedBox(height: 16),
 
-          // 下层：角色快选体验 SegmentedButton (100% 标准 AppLocalizations 国际化、无单行挤压、无硬编码)
+          // 下层：角色快选体验 SegmentedButton
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(

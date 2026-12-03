@@ -2259,6 +2259,30 @@ class AppLocalizationsKm extends AppLocalizations {
       'ទប់ស្កាត់​ការ​ហៅ​ទូរស័ព្ទ​សារ​ឥតបានការ​ដោយ​ចុច​តែ​ម្តង ប្តូរ​ច្បាប់​ទប់ស្កាត់ ហើយ​ផ្តល់​បរិយាកាស​ស្ងប់ស្ងាត់​ដល់​អ្នក។';
 
   @override
+  String get onboardingIncomingLabelActionsTitle =>
+      'Incoming Call Category Rules';
+
+  @override
+  String get onboardingIncomingLabelActionsDesc =>
+      'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.';
+
+  @override
+  String get onboardingIncomingLabelTapInstruction =>
+      'Tap a category below to configure its incoming action (Allow / Block / Silence):';
+
+  @override
+  String get onboardingOutboundProtectionTitle =>
+      'Outbound Protection & Call Redirection';
+
+  @override
+  String get onboardingOutboundProtectionDesc =>
+      'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.';
+
+  @override
+  String get onboardingOutboundLabelTapInstruction =>
+      'Select categories that trigger outbound Call Redirection warnings:';
+
+  @override
   String get onboardingSmartCallerIdDescription =>
       'កំណត់​អត្តសញ្ញាណ​ការ​ហៅ​ទូរស័ព្ទ​ដែល​មិន​ស្គាល់​ដោយ​ស្វ័យប្រវត្តិ សម្គាល់​លេខ​ដែល​គួរ​ឱ្យ​សង្ស័យ ហើយ​ការពារ​សុវត្ថិភាព​ការ​ហៅ​ទូរស័ព្ទ​របស់​អ្នក។';
 

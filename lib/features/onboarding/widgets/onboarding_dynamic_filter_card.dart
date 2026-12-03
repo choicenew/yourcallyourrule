@@ -29,8 +29,9 @@ class OnboardingDynamicFilterCard extends ConsumerWidget {
     final callConfig = callConfigAsync.value;
     final callNotifier = ref.read(callFilterConfigProvider.notifier);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

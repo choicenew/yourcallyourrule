@@ -4156,6 +4156,42 @@ abstract class AppLocalizations {
   /// **'One-click blocking of spam calls and messages, customize blocking rules, and give you a quiet environment.'**
   String get onboardingPowerfulSpamBlockingDescription;
 
+  /// No description provided for @onboardingIncomingLabelActionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Call Category Rules'**
+  String get onboardingIncomingLabelActionsTitle;
+
+  /// No description provided for @onboardingIncomingLabelActionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure specific actions for incoming calls by category: Allow, Block/Reject Immediately, or Silence Ringtone without answering.'**
+  String get onboardingIncomingLabelActionsDesc;
+
+  /// No description provided for @onboardingIncomingLabelTapInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a category below to configure its incoming action (Allow / Block / Silence):'**
+  String get onboardingIncomingLabelTapInstruction;
+
+  /// No description provided for @onboardingOutboundProtectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound Protection & Call Redirection'**
+  String get onboardingOutboundProtectionTitle;
+
+  /// No description provided for @onboardingOutboundProtectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically detect high-risk or premium-rate outgoing calls. Configure categories that trigger Call Redirection warnings before dialing out.'**
+  String get onboardingOutboundProtectionDesc;
+
+  /// No description provided for @onboardingOutboundLabelTapInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select categories that trigger outbound Call Redirection warnings:'**
+  String get onboardingOutboundLabelTapInstruction;
+
   /// No description provided for @onboardingSmartCallerIdDescription.
   ///
   /// In en, this message translates to:
