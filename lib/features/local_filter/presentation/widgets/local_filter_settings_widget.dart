@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pyro_ads_hub/pyro_ads_hub.dart';
 import 'package:yourcallyourrule/features/local_filter/config/local_count_filter_config.dart';
-import 'package:yourcallyourrule/features/local_filter/provider/local_count_filter_provider.dart';
+import 'package:yourcallyourrule/features/local_filter/services/local_count_filter_service.dart';
 import 'package:yourcallyourrule/generated/app_localizations.dart';
 
 class LocalFilterSettingsWidget extends ConsumerWidget {

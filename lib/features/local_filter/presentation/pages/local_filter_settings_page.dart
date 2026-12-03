@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yourcallyourrule/features/common/router/app_router.dart';
 import 'package:yourcallyourrule/features/local_filter/presentation/widgets/local_filter_settings_widget.dart';
-import 'package:yourcallyourrule/features/local_filter/provider/local_count_filter_provider.dart';
+import 'package:yourcallyourrule/features/local_filter/services/local_count_filter_service.dart';
 import 'package:yourcallyourrule/generated/app_localizations.dart';
 
 class LocalFilterSettingsPage extends ConsumerWidget {

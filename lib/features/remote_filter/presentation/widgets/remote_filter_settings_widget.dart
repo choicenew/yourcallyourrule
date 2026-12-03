@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yourcallyourrule/features/remote_filter/provider/remote_number_filter_provider.dart';
+import 'package:yourcallyourrule/features/remote_filter/services/remote_number_service.dart';
 import 'package:yourcallyourrule/generated/app_localizations.dart';
 
 /// [重构]: 转换为自包含的 ConsumerWidget。

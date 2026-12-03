@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yourcallyourrule/features/common/router/app_router.dart';
 import 'package:yourcallyourrule/features/remote_filter/presentation/widgets/remote_filter_settings_widget.dart';
-import 'package:yourcallyourrule/features/remote_filter/provider/remote_number_filter_provider.dart';
+import 'package:yourcallyourrule/features/remote_filter/services/remote_number_service.dart';
 import 'package:yourcallyourrule/generated/app_localizations.dart';
 
 class RemoteFilterSettingsPage extends ConsumerWidget {
