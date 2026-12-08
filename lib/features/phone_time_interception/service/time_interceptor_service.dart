@@ -72,5 +72,6 @@ class TimeInterceptorService {
 
 @riverpod
 TimeInterceptorService timeInterceptorService(Ref ref) {
+  ref.keepAlive();
   return TimeInterceptorService(ref);
 }
