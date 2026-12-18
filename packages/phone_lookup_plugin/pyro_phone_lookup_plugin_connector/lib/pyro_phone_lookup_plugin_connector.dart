@@ -10,4 +10,19 @@ class PyroPhoneLookupPluginConnector {
     final driver = customScriptDriver ?? MemoryPhoneLookupPluginDriver();
     PhoneLookupPluginControlCenter.instance.registerScriptDriver(driver);
   }
+
+  /// 装配并注册基于 `pyro_js_plugin_core` 的标准 QuickJS 查号驱动
+  static JsPhoneLookupPluginDriver registerJsDriver({
+    PhoneLookupHttpFetcher? httpFetcher,
+    Duration timeout = const Duration(seconds: 15),
+    bool verifyChecksumByDefault = true,
+  }) {
+    final driver = JsPhoneLookupPluginDriver(
+      httpFetcher: httpFetcher,
+      timeout: timeout,
+      verifyChecksumByDefault: verifyChecksumByDefault,
+    );
+    PhoneLookupPluginControlCenter.instance.registerScriptDriver(driver);
+    return driver;
+  }
 }

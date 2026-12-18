@@ -49,4 +49,34 @@ class PhoneLookupPluginControlCenter {
     }
     return results;
   }
+
+  /// 执行标准清单插件包查号并广播 Delta（自动兼容传统 PhoneLookupPluginDriver）
+  Future<PluginSourceData?> executePackageLookup(
+    PhoneLookupPluginPackage package,
+    String phoneNumber, {
+    String? nationalNumber,
+    String? e164Number,
+    Map<String, dynamic>? configOverride,
+    bool verifyChecksum = true,
+  }) async {
+    final driver = _scriptDriver;
+    if (driver == null) return null;
+    final PluginSourceData? result;
+    if (driver is ManifestPhoneLookupPluginDriver) {
+      result = await driver.executePluginPackage(
+        package,
+        phoneNumber,
+        nationalNumber: nationalNumber,
+        e164Number: e164Number,
+        configOverride: configOverride,
+        verifyChecksum: verifyChecksum,
+      );
+    } else {
+      result = await driver.executePluginScript(package.scriptContent, phoneNumber);
+    }
+    if (result != null) {
+      broadcastPluginData(result);
+    }
+    return result;
+  }
 }
