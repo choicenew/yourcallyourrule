@@ -164,14 +164,10 @@ tasks.matching { it.name.startsWith("minify") }.configureEach { task ->
     }
 }
 
-tasks.matching { it.name.startsWith("processCallshield") && it.name.endsWith("GoogleServices") }.configureEach {
-    doFirst {
-        def mainGs = file("${projectDir}/google-services.json")
-        def csDir = file("${projectDir}/src/callshield")
-        def csGs = file("${csDir}/google-services.json")
-        if (mainGs.exists() && !csGs.exists()) {
-            csDir.mkdirs()
-            csGs.text = mainGs.text.replace('"com.yours.yourcallyourrule"', '"com.pyro.callshield"')
-        }
-    }
+def mainGs = file("${projectDir}/google-services.json")
+def csDir = file("${projectDir}/src/callshield")
+def csGs = file("${csDir}/google-services.json")
+if (mainGs.exists() && !csGs.exists()) {
+    csDir.mkdirs()
+    csGs.text = mainGs.text.replace('"com.yours.yourcallyourrule"', '"com.pyro.callshield"')
 }
