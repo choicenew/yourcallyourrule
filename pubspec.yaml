@@ -86,7 +86,7 @@ dependencies:
   postgres: ^3.5.20
   flutter_js: ^0.8.7
   pyro_js_plugin_core:
-    path: ../packages/source/pyro_js_plugin_core
+    path: packages/source/pyro_js_plugin_core
   native_dio_adapter: ^1.8.0
 
   # === Commercial Package Suite ===
