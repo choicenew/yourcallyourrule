@@ -51,28 +51,30 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyC0HQiX40ERefoU_bOQexkNn7VL20x9UZI',
-    appId: '1:213507864895:android:24b52b0d9f8cf30f013b8a',
+    apiKey: 'AIzaSyDG2xsZuZlA35CBTOmMogqp4DmRM5DZFkg',
+    appId: '1:213507864895:android:167450babcbd02ca013b8a',
     messagingSenderId: '213507864895',
     projectId: 'yourcallyourrule-b2bfa',
     storageBucket: 'yourcallyourrule-b2bfa.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBZNHcX0cuGIf938-M-6AhyJD36Lu1X0t4',
     appId: '1:213507864895:ios:0e943e303b8e9822013b8a',
     messagingSenderId: '213507864895',
     projectId: 'yourcallyourrule-b2bfa',
     storageBucket: 'yourcallyourrule-b2bfa.firebasestorage.app',
+    androidClientId: '213507864895-n01vgus9gr2ve4mdeo66tfgu3esti1i6.apps.googleusercontent.com',
+    iosClientId: '213507864895-q70ar3cpdm9l06udd3gp6hier8u2esse.apps.googleusercontent.com',
     iosBundleId: 'com.yours.yourcallyourrule',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyBZNHcX0cuGIf938-M-6AhyJD36Lu1X0t4',
     appId: '1:213507864895:ios:0e943e303b8e9822013b8a',
     messagingSenderId: '213507864895',
     projectId: 'yourcallyourrule-b2bfa',
     storageBucket: 'yourcallyourrule-b2bfa.firebasestorage.app',
+    androidClientId: '213507864895-n01vgus9gr2ve4mdeo66tfgu3esti1i6.apps.googleusercontent.com',
+    iosClientId: '213507864895-q70ar3cpdm9l06udd3gp6hier8u2esse.apps.googleusercontent.com',
     iosBundleId: 'com.yours.yourcallyourrule',
   );
 
