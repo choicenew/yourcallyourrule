@@ -14,7 +14,7 @@ dependencies:
   pyro_phone_lookup_plugin_protocol:
     path: ../pyro_phone_lookup_plugin_protocol
   pyro_js_plugin_core:
-    path: ../../../../packages/source/pyro_js_plugin_core
+    path: ../../source/pyro_js_plugin_core
 
 dev_dependencies:
   flutter_test:
