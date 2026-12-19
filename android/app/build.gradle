@@ -163,3 +163,7 @@ tasks.matching { it.name.startsWith("minify") }.configureEach { task ->
         }
     }
 }
+
+tasks.matching { it.name.startsWith("processCallshield") && it.name.endsWith("GoogleServices") }.configureEach {
+    enabled = false
+}
