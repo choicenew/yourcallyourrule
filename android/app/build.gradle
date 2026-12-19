@@ -74,6 +74,23 @@ android {
         ]
     }
 
+    flavorDimensions += "app"
+    productFlavors {
+        yourcallyourrule {
+            dimension "app"
+            applicationId "com.yours.yourcallyourrule"
+            resValue "string", "app_name", "YourCallYourRule"
+        }
+        callshield {
+            dimension "app"
+            applicationId "com.pyro.callshield"
+            resValue "string", "app_name", "Pyro Call Shield"
+            manifestPlaceholders += [
+                    'appAuthRedirectScheme': 'com.pyro.callshield'
+            ]
+        }
+    }
+
     packaging {
         excludes += 'META-INF/DEPENDENCIES'
         excludes += 'META-INF/LICENSE*'
