@@ -1,8 +1,8 @@
-library pyro_spam_provider_bridge_driver;
-
 import 'package:flutter/services.dart';
 import 'package:pyro_spam_provider_bridge_hub/pyro_spam_provider_bridge_hub.dart';
 import 'package:pyro_spam_provider_bridge_protocol/pyro_spam_provider_bridge_protocol.dart';
+
+export 'src/local_spam_http_server.dart';
 
 /// Connects Android's exported `OmniSimSpamContentProvider` to
 /// [SpamProviderBridgeHub] over a single `MethodChannel`.
