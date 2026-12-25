@@ -357,7 +357,17 @@ void main() {
     await _tapTab(tester, 'Settings');
 
     final settingsTab = find.byType(SettingsTab);
+    final settingsList = find.descendant(
+      of: find.descendant(of: settingsTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
     expect(find.descendant(of: settingsTab, matching: find.text('Caller ID Overlay')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.descendant(of: settingsTab, matching: find.text('Monthly subscription required')),
+      200,
+      scrollable: settingsList,
+    );
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.descendant(of: settingsTab, matching: find.text('Monthly subscription required')), findsOneWidget);
     expect(find.byKey(const Key('callshield_ad_banner')), findsOneWidget);
 
@@ -365,6 +375,7 @@ void main() {
     expect(find.textContaining('Lifetime'), findsNothing);
     expect(find.textContaining('Buyout'), findsNothing);
     expect(find.textContaining('One-time'), findsNothing);
+    expect(find.text('Ad-free & Cloud Sync with Pro'), findsOneWidget);
 
     // Open Monthly Pro sheet via AppBar Go Pro button
     await tester.tap(find.byKey(const Key('appbar_go_pro_button')));
@@ -372,6 +383,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Simple monthly plan · \$3.99/mo'), findsOneWidget);
+    expect(find.text('FEATURE'), findsOneWidget);
+    expect(find.text('Free'), findsOneWidget);
+    expect(find.text('Pro'), findsOneWidget);
     expect(find.textContaining('Lifetime'), findsNothing);
     expect(find.textContaining('Buyout'), findsNothing);
     expect(find.textContaining('One-time'), findsNothing);
@@ -387,6 +401,11 @@ void main() {
     // After subscribing: ad banner removed, Cloud Sync shows live status, PRO badge shown
     expect(find.byKey(const Key('callshield_ad_banner')), findsNothing);
     expect(find.descendant(of: settingsTab, matching: find.text('Connected · Google Drive')), findsOneWidget);
+    await tester.drag(
+      find.descendant(of: settingsTab, matching: find.byType(ListView)),
+      const Offset(0, 600),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.descendant(of: settingsTab, matching: find.text('Pyro Call Shield Pro (Active)')), findsOneWidget);
     expect(find.byType(ProBadge), findsWidgets);
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('PRO')), findsOneWidget);
@@ -397,10 +416,17 @@ void main() {
     await _tapTab(tester, 'Settings');
 
     final settingsTab = find.byType(SettingsTab);
+    final settingsList = find.descendant(
+      of: find.descendant(of: settingsTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
 
     // Switch to Light theme
-    await tester.ensureVisible(find.descendant(of: settingsTab, matching: find.text('Light')));
-    await tester.tap(find.descendant(of: settingsTab, matching: find.text('Light')));
+    final lightFinder = find.descendant(of: settingsTab, matching: find.text('Light'));
+    await tester.scrollUntilVisible(lightFinder, 200, scrollable: settingsList);
+    await Scrollable.ensureVisible(tester.element(lightFinder), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(lightFinder);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
@@ -413,8 +439,11 @@ void main() {
 
     // Switch to Dark theme
     await _tapTab(tester, 'Settings');
-    await tester.ensureVisible(find.descendant(of: settingsTab, matching: find.text('Dark')));
-    await tester.tap(find.descendant(of: settingsTab, matching: find.text('Dark')));
+    final darkFinder = find.descendant(of: settingsTab, matching: find.text('Dark'));
+    await tester.scrollUntilVisible(darkFinder, 200, scrollable: settingsList);
+    await Scrollable.ensureVisible(tester.element(darkFinder), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(darkFinder);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
@@ -426,6 +455,61 @@ void main() {
     await _tapTab(tester, 'Rules');
     expect(tester.takeException(), isNull);
     await _tapTab(tester, 'Activity');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Enriched SettingsTab sections and interactive controls work cleanly', (tester) async {
+    await _pumpApp(tester);
+    await _tapTab(tester, 'Settings');
+
+    final settingsTab = find.byType(SettingsTab);
+    final settingsList = find.descendant(of: settingsTab, matching: find.byType(ListView));
+
+    // Calls & Protection
+    expect(find.descendant(of: settingsTab, matching: find.text('Calls & Protection')), findsOneWidget);
+    expect(find.byKey(const Key('settings_notify_blocked_switch')), findsOneWidget);
+
+    // Scroll down to Cloud & Data and Experience
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('settings_log_retention_tile')),
+      200,
+      scrollable: find.descendant(of: settingsList, matching: find.byType(Scrollable)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('90 days'), findsOneWidget);
+
+    // Open Call Log Retention sheet and switch to 30 days
+    await tester.tap(find.byKey(const Key('settings_log_retention_tile')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('30 days'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('30 days'), findsOneWidget);
+
+    // Haptic Feedback switch
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('settings_haptics_switch')),
+      200,
+      scrollable: find.descendant(of: settingsList, matching: find.byType(Scrollable)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('settings_haptics_switch')));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    // Support & About -> Privacy & Terms sheet
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('settings_privacy_tile')),
+      200,
+      scrollable: find.descendant(of: settingsList, matching: find.byType(Scrollable)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Restore Subscription'), findsOneWidget);
+    expect(find.text('App Version'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('settings_privacy_tile')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
   });
 }

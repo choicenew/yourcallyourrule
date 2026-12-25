@@ -84,7 +84,7 @@ class AdBannerStrip extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Remove ads & unlock Cloud Sync with Monthly Pro',
+              'Ad-free & Cloud Sync with Pro',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: tokens.textSecondary,
                 fontWeight: FontWeight.w500,
@@ -362,6 +362,45 @@ Future<void> showProSubscriptionSheet(
                 ),
                 child: Column(
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: Text(
+                            'FEATURE',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: tokens.textMuted,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'Free',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: tokens.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'Pro',
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: tokens.proGold,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Divider(height: 16, color: tokens.borderStrong),
                     _ComparisonRow(
                       feature: 'Core local call screening',
                       freeValue: 'Included',

@@ -60,28 +60,49 @@ class CallShieldHomePage extends ConsumerStatefulWidget {
 
 class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   static const String _overlayPrefKey = 'config_callshield_overlay_enabled';
+  static const String _notifyBlockedPrefKey = 'config_callshield_notify_blocked';
+  static const String _logRetentionPrefKey = 'config_callshield_log_retention';
+  static const String _hapticsPrefKey = 'config_callshield_haptics_enabled';
 
   int _currentIndex = 0;
   bool? _manualShieldOverride;
   SmartPreset _selectedPreset = SmartPreset.balanced;
   bool _overlayEnabled = true;
+  bool _notifyBlockedEnabled = true;
+  bool _hapticsEnabled = true;
+  String _logRetention = '90 days';
   CallActivityFilter _activityFilter = CallActivityFilter.all;
 
   @override
   void initState() {
     super.initState();
-    _loadOverlayPreference();
+    _loadLocalPreferences();
   }
 
-  Future<void> _loadOverlayPreference() async {
+  Future<void> _loadLocalPreferences() async {
     try {
-      final map = await ref.read(configRepositoryProvider).getConfig(_overlayPrefKey);
-      final saved = map?['enabled'];
-      if (mounted && saved is bool) {
-        setState(() => _overlayEnabled = saved);
-      }
+      final repo = ref.read(configRepositoryProvider);
+      final overlayMap = await repo.getConfig(_overlayPrefKey);
+      final notifyMap = await repo.getConfig(_notifyBlockedPrefKey);
+      final retentionMap = await repo.getConfig(_logRetentionPrefKey);
+      final hapticsMap = await repo.getConfig(_hapticsPrefKey);
+      if (!mounted) return;
+      setState(() {
+        if (overlayMap?['enabled'] is bool) {
+          _overlayEnabled = overlayMap!['enabled'] as bool;
+        }
+        if (notifyMap?['enabled'] is bool) {
+          _notifyBlockedEnabled = notifyMap!['enabled'] as bool;
+        }
+        if (retentionMap?['value'] is String) {
+          _logRetention = retentionMap!['value'] as String;
+        }
+        if (hapticsMap?['enabled'] is bool) {
+          _hapticsEnabled = hapticsMap!['enabled'] as bool;
+        }
+      });
     } catch (e) {
-      debugPrint('CallShield overlay preference read skipped: $e');
+      debugPrint('CallShield local preferences read skipped: $e');
     }
   }
 
@@ -94,6 +115,55 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
     } catch (e) {
       debugPrint('CallShield overlay preference save skipped: $e');
     }
+  }
+
+  Future<void> _setNotifyBlockedPreference(bool value) async {
+    setState(() => _notifyBlockedEnabled = value);
+    try {
+      await ref
+          .read(configRepositoryProvider)
+          .saveConfig(_notifyBlockedPrefKey, {'enabled': value});
+    } catch (e) {
+      debugPrint('CallShield notify-blocked preference save skipped: $e');
+    }
+  }
+
+  Future<void> _setHapticsPreference(bool value) async {
+    setState(() => _hapticsEnabled = value);
+    try {
+      await ref
+          .read(configRepositoryProvider)
+          .saveConfig(_hapticsPrefKey, {'enabled': value});
+    } catch (e) {
+      debugPrint('CallShield haptics preference save skipped: $e');
+    }
+  }
+
+  Future<void> _setLogRetentionPreference(String value) async {
+    setState(() => _logRetention = value);
+    try {
+      await ref
+          .read(configRepositoryProvider)
+          .saveConfig(_logRetentionPrefKey, {'value': value});
+    } catch (e) {
+      debugPrint('CallShield log-retention preference save skipped: $e');
+    }
+  }
+
+  Future<void> _restoreSubscription() async {
+    ref.invalidate(commercialProvider);
+    final isPro = ref.read(isVipUserProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isPro
+              ? 'Monthly Pro subscription is active.'
+              : 'No active Monthly Pro subscription found.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   SimPolicy _deriveSimPolicy(bool sim1Enabled, bool sim2Enabled) {
@@ -532,11 +602,22 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                 SettingsTab(
                   isMonthlySubscribed: isMonthlySubscribed,
                   overlayEnabled: _overlayEnabled,
+                  notifyBlockedEnabled: _notifyBlockedEnabled,
+                  hapticsEnabled: _hapticsEnabled,
+                  logRetention: _logRetention,
+                  activeRuleCount: activeRuleCount,
+                  blockRuleCount: blockRules.length,
+                  allowRuleCount: allowRules.length,
                   themeMode: themeMode,
                   cloudStatusSubtitle: _formatCloudSubtitle(cloudStatusAsync),
                   onOpenSubscription: () =>
                       _openSubscriptionSheet(isMonthlySubscribed),
+                  onOpenRules: () => setState(() => _currentIndex = 1),
+                  onRestoreSubscription: _restoreSubscription,
                   onOverlayChanged: _setOverlayPreference,
+                  onNotifyBlockedChanged: _setNotifyBlockedPreference,
+                  onHapticsChanged: _setHapticsPreference,
+                  onLogRetentionChanged: _setLogRetentionPreference,
                   onThemeModeChanged: (mode) =>
                       ref.read(themeModeProvider.notifier).setThemeMode(mode),
                 ),
