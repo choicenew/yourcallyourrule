@@ -5,12 +5,17 @@
 **YourCallYourRule** is a customizable, local-first **caller ID, spam call blocker & SMS filter** for **Android, iOS, macOS, Linux, and Windows** — built with Flutter 3.50 + Material 3 (`material_ui`), regex rules, dual-SIM policies, STIR/SHAKEN verification, QuickJS plugins, WebDAV/Drive/OneDrive sync, and the open **`omnisim.spam.v1`** IPC contract.
 
 <p align="center">
-  <img src="docs/screenshots/callshield_shield_dark.png" width="170" alt="Call Shield (Dark)" />
-  <img src="docs/screenshots/callshield_shield_light.png" width="170" alt="Call Shield (Light)" />
-  <img src="docs/screenshots/callshield_history_dark.png" width="170" alt="Blocked Call History" />
-  <img src="docs/screenshots/callshield_settings_dark.png" width="170" alt="Overlay & Sync Settings" />
+  <img src="docs/screenshots/ycyr_elite_home_dark.png" width="180" alt="YourCallYourRule Home (Dark)" />
+  <img src="docs/screenshots/ycyr_elite_home_light.png" width="180" alt="YourCallYourRule Home (Light)" />
+  <img src="docs/screenshots/ycyr_elite_home_zh.png" width="180" alt="YourCallYourRule Home (Chinese)" />
 </p>
-<p align="center"><sub>Real UI views rendered from <code>lib/apps/callshield/callshield_app.dart</code> (Flutter 3.50 + decoupled <code>material_ui</code>)</sub></p>
+<p align="center">
+  <img src="docs/screenshots/callshield_shield_dark.png" width="140" alt="Call Shield (Dark)" />
+  <img src="docs/screenshots/callshield_shield_light.png" width="140" alt="Call Shield (Light)" />
+  <img src="docs/screenshots/callshield_history_dark.png" width="140" alt="Blocked Call History" />
+  <img src="docs/screenshots/callshield_settings_dark.png" width="140" alt="Overlay & Sync Settings" />
+</p>
+<p align="center"><sub>Main <code>EliteHomePage</code> (top) & <code>CallShieldApp</code> flavor (bottom), rendered from source (Flutter 3.50 + <code>material_ui</code>)</sub></p>
 
 - **Telegram Channel:** https://t.me/yourcallyourrule
 - **Telegram Group:** https://t.me/+GHoPy6xwQEU1ZThh

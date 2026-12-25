@@ -5,12 +5,17 @@
 **YourCallYourRule** 是一款高度可定制、本地优先的**来电显示、骚扰拦截与短信过滤**应用（覆盖 **Android / iOS / macOS / Linux / Windows**），基于 Flutter 3.50 + Material 3（`material_ui`）构建，支持正则黑白名单、双卡独立规则、STIR/SHAKEN 验证、QuickJS 插件、WebDAV/Drive/OneDrive 备份，以及开放的 **`omnisim.spam.v1`** 跨应用查询/标注契约。
 
 <p align="center">
-  <img src="docs/screenshots/callshield_shield_dark.png" width="170" alt="防护主页（深色）" />
-  <img src="docs/screenshots/callshield_shield_light.png" width="170" alt="防护主页（浅色）" />
-  <img src="docs/screenshots/callshield_history_dark.png" width="170" alt="拦截历史" />
-  <img src="docs/screenshots/callshield_settings_dark.png" width="170" alt="悬浮窗与同步设置" />
+  <img src="docs/screenshots/ycyr_elite_home_zh.png" width="180" alt="YourCallYourRule 主页（中文深色）" />
+  <img src="docs/screenshots/ycyr_elite_home_dark.png" width="180" alt="YourCallYourRule 主页（英文深色）" />
+  <img src="docs/screenshots/ycyr_elite_home_light.png" width="180" alt="YourCallYourRule 主页（浅色）" />
 </p>
-<p align="center"><sub>由 <code>lib/apps/callshield/callshield_app.dart</code>（Flutter 3.50 + 独立 <code>material_ui</code> 包）实际渲染</sub></p>
+<p align="center">
+  <img src="docs/screenshots/callshield_shield_dark.png" width="140" alt="CallShield 防护主页（深色）" />
+  <img src="docs/screenshots/callshield_shield_light.png" width="140" alt="CallShield 防护主页（浅色）" />
+  <img src="docs/screenshots/callshield_history_dark.png" width="140" alt="CallShield 拦截历史" />
+  <img src="docs/screenshots/callshield_settings_dark.png" width="140" alt="CallShield 悬浮窗与同步设置" />
+</p>
+<p align="center"><sub>主应用 <code>EliteHomePage</code>（上）与 <code>CallShieldApp</code> 分支（下），均由源码（Flutter 3.50 + <code>material_ui</code>）实际渲染</sub></p>
 
 - **Telegram 频道：** https://t.me/yourcallyourrule
 - **Telegram 群组：** https://t.me/+GHoPy6xwQEU1ZThh
