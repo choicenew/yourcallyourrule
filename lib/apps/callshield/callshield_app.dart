@@ -1,9 +1,32 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
+import 'package:pyro_phone_rules_protocol/pyro_phone_rules_protocol.dart';
+import 'package:pyro_purchase_core/pyro_purchase_core.dart';
+import 'package:yourcallyourrule/apps/callshield/models/callshield_models.dart';
+import 'package:yourcallyourrule/apps/callshield/screens/activity_tab.dart';
+import 'package:yourcallyourrule/apps/callshield/screens/rules_tab.dart';
+import 'package:yourcallyourrule/apps/callshield/screens/settings_tab.dart';
+import 'package:yourcallyourrule/apps/callshield/screens/shield_tab.dart';
+import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
+import 'package:yourcallyourrule/apps/callshield/widgets/pro_subscription_sheet.dart';
 import 'package:yourcallyourrule/core/coordinator/app_hub_exchange_connector.dart';
+import 'package:yourcallyourrule/features/cloud_drive/providers/cloud_sync_provider.dart';
+import 'package:yourcallyourrule/features/commercial/services/commercial_service.dart';
+import 'package:yourcallyourrule/features/config/data/repositories/config_repository.dart';
+import 'package:yourcallyourrule/features/home/di/home_stats_provider.dart';
+import 'package:yourcallyourrule/features/local_filter/config/local_count_filter_config.dart';
+import 'package:yourcallyourrule/features/local_filter/services/local_count_filter_service.dart';
 import 'package:yourcallyourrule/features/phone_coordinator/services/call_coordinator_service.dart';
+import 'package:yourcallyourrule/features/phone_evaluators/evaluators/call_protection_service.dart';
+import 'package:yourcallyourrule/features/phone_filter/providers/sim_slot_config_provider.dart';
 import 'package:yourcallyourrule/features/phone_history/provider/call_event_listener_provider.dart';
-import 'package:yourcallyourrule/theme/app_theme.dart';
+import 'package:yourcallyourrule/features/phone_history/providers/call_logs_provider.dart';
+import 'package:yourcallyourrule/features/phone_rules/providers/rules_provider.dart';
+import 'package:yourcallyourrule/features/phone_time_interception/service/time_interceptor_service.dart';
+import 'package:yourcallyourrule/features/phone_time_interception/time_interceptor_config.dart';
+import 'package:yourcallyourrule/features/remote_filter/config/remote_number_filter_config.dart';
+import 'package:yourcallyourrule/features/remote_filter/services/remote_number_service.dart';
 import 'package:yourcallyourrule/theme/theme_provider.dart';
 
 class CallShieldApp extends ConsumerWidget {
@@ -11,7 +34,6 @@ class CallShieldApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Wire shared core connectors, call coordinator, and call event listener
     ref.watch(appHubExchangeConnectorProvider);
     ref.watch(callCoordinatorServiceProvider);
     ref.watch(callEventListenerProvider);
@@ -22,8 +44,8 @@ class CallShieldApp extends ConsumerWidget {
       title: 'Pyro Call Shield',
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: CallShieldTheme.light,
+      darkTheme: CallShieldTheme.dark,
       home: const CallShieldHomePage(),
     );
   }
@@ -37,26 +59,396 @@ class CallShieldHomePage extends ConsumerStatefulWidget {
 }
 
 class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
+  static const String _overlayPrefKey = 'config_callshield_overlay_enabled';
+
   int _currentIndex = 0;
-  bool _shieldEnabled = true;
+  bool? _manualShieldOverride;
+  SmartPreset _selectedPreset = SmartPreset.balanced;
   bool _overlayEnabled = true;
-  bool _isMonthlySubscribed = false;
+  CallActivityFilter _activityFilter = CallActivityFilter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOverlayPreference();
+  }
+
+  Future<void> _loadOverlayPreference() async {
+    try {
+      final map = await ref.read(configRepositoryProvider).getConfig(_overlayPrefKey);
+      final saved = map?['enabled'];
+      if (mounted && saved is bool) {
+        setState(() => _overlayEnabled = saved);
+      }
+    } catch (e) {
+      debugPrint('CallShield overlay preference read skipped: $e');
+    }
+  }
+
+  Future<void> _setOverlayPreference(bool value) async {
+    setState(() => _overlayEnabled = value);
+    try {
+      await ref
+          .read(configRepositoryProvider)
+          .saveConfig(_overlayPrefKey, {'enabled': value});
+    } catch (e) {
+      debugPrint('CallShield overlay preference save skipped: $e');
+    }
+  }
+
+  SimPolicy _deriveSimPolicy(bool sim1Enabled, bool sim2Enabled) {
+    if (sim1Enabled && !sim2Enabled) return SimPolicy.sim1;
+    if (!sim1Enabled && sim2Enabled) return SimPolicy.sim2;
+    return SimPolicy.both;
+  }
+
+  Future<void> _applyPreset(SmartPreset preset) async {
+    debugPrint('CallShield preset switched to: ${preset.name}');
+    setState(() {
+      _selectedPreset = preset;
+      _manualShieldOverride = true;
+    });
+
+    final remoteConfig =
+        ref.read(remoteNumberFilterConfigProvider).value ??
+            const RemoteNumberFilterConfig();
+    final countConfig =
+        ref.read(localCountFilterConfigProvider).value ??
+            const LocalCountFilterConfig();
+
+    switch (preset) {
+      case SmartPreset.balanced:
+        await ref.read(remoteNumberFilterConfigProvider.notifier).updateConfig(
+              remoteConfig.copyWith(enableRemoteNumberFilter: true),
+            );
+        await ref
+            .read(timeInterceptorConfigProvider.notifier)
+            .updateShouldIntercept(true);
+        await ref
+            .read(timeInterceptorConfigProvider.notifier)
+            .updateDuration(30);
+        await ref.read(localCountFilterConfigProvider.notifier).updateConfig(
+              countConfig.copyWith(enableLocalCountFilter: false),
+            );
+        await ref.read(simSlotConfigProvider.notifier).enableSimSlotFilter(0);
+        await ref.read(simSlotConfigProvider.notifier).enableSimSlotFilter(1);
+      case SmartPreset.strict:
+        await ref.read(remoteNumberFilterConfigProvider.notifier).updateConfig(
+              remoteConfig.copyWith(enableRemoteNumberFilter: true),
+            );
+        await ref
+            .read(timeInterceptorConfigProvider.notifier)
+            .updateShouldIntercept(true);
+        await ref
+            .read(timeInterceptorConfigProvider.notifier)
+            .updateDuration(60);
+        await ref.read(localCountFilterConfigProvider.notifier).updateConfig(
+              countConfig.copyWith(
+                enableLocalCountFilter: true,
+                countThreshold: 2,
+              ),
+            );
+        await ref.read(simSlotConfigProvider.notifier).enableSimSlotFilter(0);
+        await ref.read(simSlotConfigProvider.notifier).enableSimSlotFilter(1);
+      case SmartPreset.quietFocus:
+        await ref.read(remoteNumberFilterConfigProvider.notifier).updateConfig(
+              remoteConfig.copyWith(enableRemoteNumberFilter: true),
+            );
+        await ref
+            .read(timeInterceptorConfigProvider.notifier)
+            .updateShouldIntercept(true);
+        await ref
+            .read(timeInterceptorConfigProvider.notifier)
+            .updateDuration(60);
+        await ref.read(localCountFilterConfigProvider.notifier).updateConfig(
+              countConfig.copyWith(
+                enableLocalCountFilter: true,
+                countThreshold: 3,
+              ),
+            );
+        await ref.read(simSlotConfigProvider.notifier).disableSimSlotFilter(0);
+        await ref.read(simSlotConfigProvider.notifier).disableSimSlotFilter(1);
+    }
+  }
+
+  void _openSubscriptionSheet(bool isSubscribed) {
+    showProSubscriptionSheet(
+      context,
+      isSubscribed: isSubscribed,
+      onSubscribe: () {
+        debugPrint('CallShield monthly Pro enabled via commercialProvider');
+        ref.read(commercialProvider.notifier).updatePurchasedStatus(true);
+      },
+      onCancel: () {
+        debugPrint('CallShield monthly Pro paused via commercialProvider');
+        ref.read(commercialProvider.notifier).updatePurchasedStatus(false);
+      },
+    );
+  }
+
+  Future<void> _applySimPolicy(SimPolicy policy) async {
+    final notifier = ref.read(simSlotConfigProvider.notifier);
+    switch (policy) {
+      case SimPolicy.both:
+        await notifier.enableSimSlotFilter(0);
+        await notifier.enableSimSlotFilter(1);
+      case SimPolicy.sim1:
+        await notifier.enableSimSlotFilter(0);
+        await notifier.disableSimSlotFilter(1);
+      case SimPolicy.sim2:
+        await notifier.disableSimSlotFilter(0);
+        await notifier.enableSimSlotFilter(1);
+    }
+  }
+
+  Future<void> _addRule(String number, String actionType) async {
+    final rule = PhoneRuleEntity(
+      id: 'cs_${DateTime.now().microsecondsSinceEpoch}',
+      name: number,
+      phoneNumber: number,
+      actionType: actionType,
+    );
+    await ref.read(rulesProvider.notifier).addRule(rule);
+    ref.invalidate(homeStatsProvider);
+  }
+
+  Future<void> _deleteRule(String ruleId) async {
+    await ref.read(rulesProvider.notifier).deleteRule(ruleId);
+    ref.invalidate(homeStatsProvider);
+  }
+
+  Future<void> _setRuleForCaller(CallLogEntry entry, bool allow) async {
+    final label = (entry.name != null && entry.name!.trim().isNotEmpty)
+        ? entry.name!.trim()
+        : entry.phoneNumber;
+    final rule = PhoneRuleEntity(
+      id: 'cs_${DateTime.now().microsecondsSinceEpoch}',
+      name: label,
+      phoneNumber: entry.phoneNumber,
+      actionType:
+          allow ? PhoneRuleEntity.actionAllow : PhoneRuleEntity.actionBlock,
+    );
+    await ref.read(rulesProvider.notifier).addRule(rule);
+    ref.invalidate(homeStatsProvider);
+  }
+
+  void _showQuickCheckSheet(bool shieldEnabled, int activeRuleCount) {
+    final tokens = context.shieldColors;
+    final theme = Theme.of(context);
+    CallProtectionService().clearCachedStatus();
+    ref.invalidate(homeStatsProvider);
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    shieldEnabled
+                        ? Icons.verified_user_rounded
+                        : Icons.gpp_maybe_rounded,
+                    color: shieldEnabled ? tokens.accent : tokens.warning,
+                    size: 26,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    shieldEnabled ? 'Protection Ready' : 'Protection Paused',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '$activeRuleCount of 4 local defense rules are enabled. '
+                'Core call screening operates completely on-device.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatCloudSubtitle(AsyncValue<Map<String, dynamic>> statusAsync) {
+    return statusAsync.maybeWhen(
+      data: (status) {
+        final connected = status['connected'] == true;
+        final serviceType = status['service_type']?.toString() ?? 'none';
+        if (connected && serviceType != 'none') {
+          return 'Connected · $serviceType';
+        }
+        return 'Ready to connect cloud drive';
+      },
+      orElse: () => 'Shared database & backup active',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.shieldColors;
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final themeMode = ref.watch(themeModeProvider);
+
+    // Watch shared Riverpod providers with safe fallbacks for loading/error states
+    final homeStatsAsync = ref.watch(homeStatsProvider);
+    final callLogsAsync = ref.watch(callLogsProvider);
+    final rulesAsync = ref.watch(rulesProvider);
+    final remoteConfig =
+        ref.watch(remoteNumberFilterConfigProvider).value ??
+            const RemoteNumberFilterConfig();
+    final timeConfig =
+        ref.watch(timeInterceptorConfigProvider).value ??
+            const TimeInterceptorConfig();
+    final countConfig =
+        ref.watch(localCountFilterConfigProvider).value ??
+            const LocalCountFilterConfig();
+    final simConfig =
+        ref.watch(simSlotConfigProvider).value ?? const SimSlotConfigState();
+    final isMonthlySubscribed = ref.watch(isVipUserProvider);
+    final cloudStatusAsync = isMonthlySubscribed
+        ? ref.watch(cloudSyncStatusProvider)
+        : const AsyncValue<Map<String, dynamic>>.loading();
+
+    final shieldEnabled = _manualShieldOverride ??
+        (homeStatsAsync.value?.isProtectionActive ?? true);
+
+    final remoteFilterEnabled = remoteConfig.enableRemoteNumberFilter;
+    final timeInterceptionEnabled = timeConfig.shouldIntercept;
+    final timeWindowMinutes = timeConfig.duration.inMinutes;
+    final countFilterEnabled = countConfig.enableLocalCountFilter;
+    final frequencyThreshold = countConfig.countThreshold;
+    final sim1Enabled = simConfig.simSlotFilterEnabled[0] ?? false;
+    final sim2Enabled = simConfig.simSlotFilterEnabled[1] ?? false;
+    final simRulesEnabled = sim1Enabled || sim2Enabled;
+    final simPolicy = _deriveSimPolicy(sim1Enabled, sim2Enabled);
+
+    final activeRuleCount = [
+      remoteFilterEnabled,
+      timeInterceptionEnabled,
+      countFilterEnabled,
+      simRulesEnabled,
+    ].where((e) => e).length;
+
+    final allRules = rulesAsync.value ?? const <PhoneRuleEntity>[];
+    final blockRules = allRules.where((r) => r.isBlockAction).toList();
+    final allowRules = allRules.where((r) => r.isAllowAction).toList();
+
+    final callLogs = callLogsAsync.value ?? const <CallLogEntry>[];
+    final blockedTodayCount = homeStatsAsync.value?.todayBlocked ??
+        callLogs.where(isCallLogBlocked).length;
+
+    final protectionScore = computeProtectionScore(
+      shieldEnabled: shieldEnabled,
+      remoteFilterEnabled: remoteFilterEnabled,
+      timeInterceptionEnabled: timeInterceptionEnabled,
+      countFilterEnabled: countFilterEnabled,
+      simRulesEnabled: simRulesEnabled,
+      isMonthlySubscribed: isMonthlySubscribed,
+    );
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pyro Call Shield'),
-        centerTitle: false,
+        titleSpacing: 16,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: tokens.accent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: tokens.accent.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Icon(
+                Icons.shield_rounded,
+                size: 18,
+                color: tokens.accent,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'Pyro Call Shield',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: tokens.textPrimary,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+          ],
+        ),
         actions: [
-          if (!_isMonthlySubscribed)
-            TextButton.icon(
-              onPressed: _showMonthlySubscriptionDialog,
-              icon: const Icon(Icons.workspace_premium_outlined),
-              label: const Text('Subscribe'),
+          if (isMonthlySubscribed)
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: ProBadge(),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: InkWell(
+                key: const Key('appbar_go_pro_button'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => _openSubscriptionSheet(isMonthlySubscribed),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.proGoldSurface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: tokens.proGold.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome,
+                        size: 13,
+                        color: tokens.proGold,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Go Pro',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.proGold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
         ],
       ),
@@ -66,225 +458,129 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
             child: IndexedStack(
               index: _currentIndex,
               children: [
-                _buildShieldTab(theme, colorScheme),
-                _buildHistoryTab(theme),
-                _buildSettingsTab(theme, colorScheme),
-              ],
-            ),
-          ),
-          if (!_isMonthlySubscribed) _buildAdBanner(theme, colorScheme),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield),
-            label: 'Shield',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label: 'History',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_outlined),
-            selectedIcon: Icon(Icons.tune),
-            label: 'Settings',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAdBanner(ThemeData theme, ColorScheme colorScheme) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: colorScheme.surfaceContainerHighest,
-      child: Row(
-        children: [
-          Icon(Icons.ads_click, size: 18, color: colorScheme.onSurfaceVariant),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Ad · Subscribe monthly to remove ads & unlock Cloud Sync',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: _showMonthlySubscriptionDialog,
-            child: const Text('Upgrade'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showMonthlySubscriptionDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Pyro Call Shield Pro'),
-        content: const Text(
-          'Monthly subscription unlocks Cloud Sync and removes all ads. '
-          'Core call protection remains free.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Not now'),
-          ),
-          FilledButton(
-            onPressed: () {
-              setState(() => _isMonthlySubscribed = true);
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Subscribe Monthly'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildShieldTab(ThemeData theme, ColorScheme colorScheme) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          elevation: 0,
-          color: _shieldEnabled
-              ? colorScheme.primaryContainer
-              : colorScheme.surfaceContainerHighest,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      _shieldEnabled ? Icons.verified_user : Icons.gpp_maybe,
-                      size: 36,
-                      color: _shieldEnabled
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _shieldEnabled ? 'Protection Active' : 'Protection Paused',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _shieldEnabled
-                                ? 'Spam & unknown calls are filtered automatically.'
-                                : 'Tap the switch to resume call protection.',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ],
+                ShieldTab(
+                  shieldEnabled: shieldEnabled,
+                  protectionScore: protectionScore,
+                  selectedPreset: _selectedPreset,
+                  blockedToday: blockedTodayCount,
+                  activeRuleCount: activeRuleCount,
+                  isMonthlySubscribed: isMonthlySubscribed,
+                  overlayEnabled: _overlayEnabled,
+                  onToggleShield: (v) =>
+                      setState(() => _manualShieldOverride = v),
+                  onSelectPreset: _applyPreset,
+                  onOpenRules: () => setState(() => _currentIndex = 1),
+                  onOpenSettings: () => setState(() => _currentIndex = 3),
+                  onOpenUpgrade: () =>
+                      _openSubscriptionSheet(isMonthlySubscribed),
+                  onQuickCheck: () =>
+                      _showQuickCheckSheet(shieldEnabled, activeRuleCount),
+                ),
+                RulesTab(
+                  selectedPreset: _selectedPreset,
+                  remoteFilterEnabled: remoteFilterEnabled,
+                  timeInterceptionEnabled: timeInterceptionEnabled,
+                  timeWindowMinutes: timeWindowMinutes,
+                  countFilterEnabled: countFilterEnabled,
+                  frequencyThreshold: frequencyThreshold,
+                  simRulesEnabled: simRulesEnabled,
+                  simPolicy: simPolicy,
+                  blockRules: blockRules,
+                  allowRules: allowRules,
+                  onRemoteFilterChanged: (v) => ref
+                      .read(remoteNumberFilterConfigProvider.notifier)
+                      .updateConfig(
+                        remoteConfig.copyWith(enableRemoteNumberFilter: v),
                       ),
-                    ),
-                    Switch(
-                      value: _shieldEnabled,
-                      onChanged: (v) => setState(() => _shieldEnabled = v),
-                    ),
-                  ],
+                  onTimeInterceptionChanged: (v) => ref
+                      .read(timeInterceptorConfigProvider.notifier)
+                      .updateShouldIntercept(v),
+                  onTimeWindowMinutesChanged: (m) => ref
+                      .read(timeInterceptorConfigProvider.notifier)
+                      .updateDuration(m),
+                  onCountFilterChanged: (v) => ref
+                      .read(localCountFilterConfigProvider.notifier)
+                      .updateConfig(
+                        countConfig.copyWith(enableLocalCountFilter: v),
+                      ),
+                  onFrequencyThresholdChanged: (t) => ref
+                      .read(localCountFilterConfigProvider.notifier)
+                      .updateConfig(
+                        countConfig.copyWith(countThreshold: t),
+                      ),
+                  onSimRulesChanged: (v) {
+                    final notifier = ref.read(simSlotConfigProvider.notifier);
+                    if (v) {
+                      notifier.enableSimSlotFilter(0);
+                      notifier.enableSimSlotFilter(1);
+                    } else {
+                      notifier.disableSimSlotFilter(0);
+                      notifier.disableSimSlotFilter(1);
+                    }
+                  },
+                  onSimPolicyChanged: _applySimPolicy,
+                  onAddRule: _addRule,
+                  onDeleteRule: _deleteRule,
+                ),
+                ActivityTab(
+                  selectedFilter: _activityFilter,
+                  entries: callLogs,
+                  isLoading: callLogsAsync.isLoading,
+                  onFilterChanged: (f) => setState(() => _activityFilter = f),
+                  onSetRuleForCaller: _setRuleForCaller,
+                ),
+                SettingsTab(
+                  isMonthlySubscribed: isMonthlySubscribed,
+                  overlayEnabled: _overlayEnabled,
+                  themeMode: themeMode,
+                  cloudStatusSubtitle: _formatCloudSubtitle(cloudStatusAsync),
+                  onOpenSubscription: () =>
+                      _openSubscriptionSheet(isMonthlySubscribed),
+                  onOverlayChanged: _setOverlayPreference,
+                  onThemeModeChanged: (mode) =>
+                      ref.read(themeModeProvider.notifier).setThemeMode(mode),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        const Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: Icon(Icons.block),
-                title: Text('Block List'),
-                subtitle: Text('Manage blocked numbers & patterns'),
-                trailing: Icon(Icons.chevron_right),
-              ),
-              Divider(height: 1),
-              ListTile(
-                leading: Icon(Icons.check_circle_outline),
-                title: Text('Allow List'),
-                subtitle: Text('Contacts & trusted numbers'),
-                trailing: Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHistoryTab(ThemeData theme) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.call_received, size: 48, color: theme.colorScheme.outline),
-          const SizedBox(height: 12),
-          Text('No recent blocked calls', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            'Incoming call activity will appear here.',
-            style: theme.textTheme.bodyMedium,
-          ),
+          if (!isMonthlySubscribed)
+            AdBannerStrip(
+              onUpgradeTap: () => _openSubscriptionSheet(isMonthlySubscribed),
+            ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSettingsTab(ThemeData theme, ColorScheme colorScheme) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Column(
-            children: [
-              SwitchListTile(
-                secondary: const Icon(Icons.layers_outlined),
-                title: const Text('Caller ID Overlay'),
-                subtitle: const Text('Show caller info during incoming calls'),
-                value: _overlayEnabled,
-                onChanged: (v) => setState(() => _overlayEnabled = v),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: Icon(
-                  _isMonthlySubscribed ? Icons.cloud_sync_outlined : Icons.lock_outline,
-                  color: _isMonthlySubscribed ? null : colorScheme.outline,
-                ),
-                title: const Text('Cloud Sync'),
-                subtitle: Text(
-                  _isMonthlySubscribed
-                      ? 'Shared database & backup active'
-                      : 'Monthly subscription required',
-                ),
-                trailing: _isMonthlySubscribed
-                    ? const Icon(Icons.chevron_right)
-                    : TextButton(
-                        onPressed: _showMonthlySubscriptionDialog,
-                        child: const Text('Subscribe'),
-                      ),
-                onTap: _isMonthlySubscribed ? () {} : _showMonthlySubscriptionDialog,
-              ),
-            ],
-          ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: tokens.border, width: 1)),
         ),
-      ],
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _currentIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.shield_outlined),
+              selectedIcon: Icon(Icons.shield_rounded),
+              label: 'Shield',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.rule_outlined),
+              selectedIcon: Icon(Icons.rule_rounded),
+              label: 'Rules',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history_outlined),
+              selectedIcon: Icon(Icons.history_rounded),
+              label: 'Activity',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.tune_outlined),
+              selectedIcon: Icon(Icons.tune_rounded),
+              label: 'Settings',
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
