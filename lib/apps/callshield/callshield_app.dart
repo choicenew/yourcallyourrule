@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
@@ -9,6 +11,7 @@ import 'package:yourcallyourrule/apps/callshield/screens/rules_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/settings_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/shield_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
+import 'package:yourcallyourrule/apps/callshield/widgets/number_lookup_sheet.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/pro_subscription_sheet.dart';
 import 'package:yourcallyourrule/core/coordinator/app_hub_exchange_connector.dart';
 import 'package:yourcallyourrule/features/cloud_drive/providers/cloud_sync_provider.dart';
@@ -71,12 +74,40 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   bool _notifyBlockedEnabled = true;
   bool _hapticsEnabled = true;
   String _logRetention = '90 days';
+  int? _expectedCallMinutes;
+  Timer? _expectedCallTimer;
   CallActivityFilter _activityFilter = CallActivityFilter.all;
 
   @override
   void initState() {
     super.initState();
     _loadLocalPreferences();
+  }
+
+  @override
+  void dispose() {
+    _expectedCallTimer?.cancel();
+    super.dispose();
+  }
+
+  void _setExpectedCallMinutes(int? minutes) {
+    _expectedCallTimer?.cancel();
+    _expectedCallTimer = null;
+    setState(() {
+      _expectedCallMinutes = minutes;
+      if (minutes != null) {
+        _manualShieldOverride = true;
+      }
+    });
+    if (minutes != null) {
+      debugPrint('CallShield Expecting-a-Call exemption enabled for ${minutes}m');
+      _expectedCallTimer = Timer(Duration(minutes: minutes), () {
+        if (!mounted) return;
+        setState(() => _expectedCallMinutes = null);
+      });
+    } else {
+      debugPrint('CallShield Expecting-a-Call exemption turned off');
+    }
   }
 
   Future<void> _loadLocalPreferences() async {
@@ -427,6 +458,8 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
     final callLogs = callLogsAsync.value ?? const <CallLogEntry>[];
     final blockedTodayCount = homeStatsAsync.value?.todayBlocked ??
         callLogs.where(isCallLogBlocked).length;
+    final weeklyBlockedCount = homeStatsAsync.value?.weeklyBlocked ??
+        callLogs.where(isCallLogBlocked).length;
 
     final protectionScore = computeProtectionScore(
       shieldEnabled: shieldEnabled,
@@ -474,6 +507,19 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
           ],
         ),
         actions: [
+          IconButton(
+            key: const Key('appbar_lookup_button'),
+            tooltip: 'Look up number',
+            onPressed: () => showNumberLookupSheet(
+              context,
+              onAddRule: _addRule,
+            ),
+            icon: Icon(
+              Icons.search_rounded,
+              color: tokens.textPrimary,
+              size: 22,
+            ),
+          ),
           if (isMonthlySubscribed)
             const Padding(
               padding: EdgeInsets.only(right: 16),
@@ -533,12 +579,16 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                   protectionScore: protectionScore,
                   selectedPreset: _selectedPreset,
                   blockedToday: blockedTodayCount,
+                  weeklyBlocked: weeklyBlockedCount,
                   activeRuleCount: activeRuleCount,
+                  totalRules: 4,
+                  expectedCallMinutes: _expectedCallMinutes,
                   isMonthlySubscribed: isMonthlySubscribed,
                   overlayEnabled: _overlayEnabled,
                   onToggleShield: (v) =>
                       setState(() => _manualShieldOverride = v),
                   onSelectPreset: _applyPreset,
+                  onSetExpectedCallMinutes: _setExpectedCallMinutes,
                   onOpenRules: () => setState(() => _currentIndex = 1),
                   onOpenSettings: () => setState(() => _currentIndex = 3),
                   onOpenUpgrade: () =>

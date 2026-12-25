@@ -135,17 +135,31 @@ class RulesTab extends StatelessWidget {
                 value: timeInterceptionEnabled,
                 onChanged: onTimeInterceptionChanged,
                 extra: timeInterceptionEnabled
-                    ? Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: kTimeWindowMinuteOptions.map((minutes) {
-                          final active = minutes == timeWindowMinutes;
-                          return _InlinePillOption(
-                            label: formatTimeWindow(minutes),
-                            selected: active,
-                            onTap: () => onTimeWindowMinutesChanged(minutes),
-                          );
-                        }).toList(),
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: kTimeWindowMinuteOptions.map((minutes) {
+                              final active = minutes == timeWindowMinutes;
+                              return _InlinePillOption(
+                                label: formatTimeWindow(minutes),
+                                selected: active,
+                                onTap: () => onTimeWindowMinutesChanged(minutes),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Blocks repeat unknown calls within $timeWindowMinutes min',
+                            style: CallShieldColors.tabular(
+                              theme.textTheme.labelSmall?.copyWith(
+                                color: tokens.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       )
                     : null,
               ),
@@ -161,6 +175,31 @@ class RulesTab extends StatelessWidget {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              _InlinePillOption(
+                                key: const Key('freq_preset_gentle'),
+                                label: 'Gentle',
+                                selected: frequencyThreshold == 7,
+                                onTap: () => onFrequencyThresholdChanged(7),
+                              ),
+                              _InlinePillOption(
+                                key: const Key('freq_preset_balanced'),
+                                label: 'Balanced',
+                                selected: frequencyThreshold == 5,
+                                onTap: () => onFrequencyThresholdChanged(5),
+                              ),
+                              _InlinePillOption(
+                                key: const Key('freq_preset_strict'),
+                                label: 'Strict',
+                                selected: frequencyThreshold == 2,
+                                onTap: () => onFrequencyThresholdChanged(2),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           Row(
                             children: [
                               Expanded(
@@ -214,16 +253,36 @@ class RulesTab extends StatelessWidget {
                 value: simRulesEnabled,
                 onChanged: onSimRulesChanged,
                 extra: simRulesEnabled
-                    ? Wrap(
-                        spacing: 8,
-                        children: SimPolicy.values.map((policy) {
-                          final active = policy == simPolicy;
-                          return _InlinePillOption(
-                            label: policy.label,
-                            selected: active,
-                            onTap: () => onSimPolicyChanged(policy),
-                          );
-                        }).toList(),
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: SimPolicy.values.map((policy) {
+                              final active = policy == simPolicy;
+                              final label = policy == SimPolicy.both
+                                  ? 'Both SIMs'
+                                  : policy.label;
+                              return _InlinePillOption(
+                                label: label,
+                                selected: active,
+                                onTap: () => onSimPolicyChanged(policy),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            simPolicy == SimPolicy.both
+                                ? 'Both SIM 1 and SIM 2 are protected'
+                                : (simPolicy == SimPolicy.sim1
+                                    ? 'Only SIM 1 is screened'
+                                    : 'Only SIM 2 is screened'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: tokens.textMuted,
+                            ),
+                          ),
+                        ],
                       )
                     : null,
               ),
@@ -455,6 +514,7 @@ class _InlinePillOption extends StatelessWidget {
   final VoidCallback onTap;
 
   const _InlinePillOption({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

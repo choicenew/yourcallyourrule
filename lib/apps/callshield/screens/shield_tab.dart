@@ -5,17 +5,22 @@ import 'package:yourcallyourrule/apps/callshield/widgets/shield_orb.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/smart_preset_selector.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/stat_tile.dart';
 
-/// Tab 1: Command Center with animated Shield Orb, Smart Presets, KPI row & quick actions.
+/// Tab 1: Command Center with kinetic Shield Orb, Smart Presets, KPI row,
+/// Weekly Peace-of-Mind summary, Expecting-a-Call temporary exemption, and quick actions.
 class ShieldTab extends StatelessWidget {
   final bool shieldEnabled;
   final int protectionScore;
   final SmartPreset selectedPreset;
   final int blockedToday;
+  final int weeklyBlocked;
   final int activeRuleCount;
+  final int totalRules;
+  final int? expectedCallMinutes;
   final bool isMonthlySubscribed;
   final bool overlayEnabled;
   final ValueChanged<bool> onToggleShield;
   final ValueChanged<SmartPreset> onSelectPreset;
+  final ValueChanged<int?>? onSetExpectedCallMinutes;
   final VoidCallback onOpenRules;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenUpgrade;
@@ -27,43 +32,69 @@ class ShieldTab extends StatelessWidget {
     required this.protectionScore,
     required this.selectedPreset,
     required this.blockedToday,
+    this.weeklyBlocked = 0,
     required this.activeRuleCount,
+    this.totalRules = 4,
+    this.expectedCallMinutes,
     required this.isMonthlySubscribed,
     required this.overlayEnabled,
     required this.onToggleShield,
     required this.onSelectPreset,
+    this.onSetExpectedCallMinutes,
     required this.onOpenRules,
     required this.onOpenSettings,
     required this.onOpenUpgrade,
     required this.onQuickCheck,
   });
 
+  bool get _isExemptMode => shieldEnabled && expectedCallMinutes != null;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.shieldColors;
     final theme = Theme.of(context);
-    final statusAccent = shieldEnabled ? tokens.accent : tokens.warning;
+    final statusAccent = !shieldEnabled
+        ? tokens.warning
+        : (_isExemptMode ? tokens.accentSecondary : tokens.accent);
+    final statusLabel = !shieldEnabled
+        ? 'PAUSED'
+        : (_isExemptMode ? 'EXEMPT MODE' : 'LIVE DEFENSE');
+
+    final orbMetrics = [
+      ShieldOrbMetric(value: '$protectionScore', label: 'SCORE'),
+      ShieldOrbMetric(value: '$blockedToday', label: 'BLOCKED'),
+      ShieldOrbMetric(value: '$activeRuleCount/$totalRules', label: 'RULES'),
+      ShieldOrbMetric(
+        value: isMonthlySubscribed ? 'SYNCED' : 'LOCAL',
+        label: isMonthlySubscribed ? 'CLOUD' : 'ENGINE',
+      ),
+    ];
+
+    final minutesSaved = weeklyBlocked * 2;
+    final weeklyProgress = (weeklyBlocked / 20.0).clamp(0.0, 1.0);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         // Hero Protection Command Card
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           decoration: BoxDecoration(
             color: tokens.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: shieldEnabled
-                  ? tokens.accent.withValues(alpha: 0.35)
+                  ? statusAccent.withValues(alpha: 0.38)
                   : tokens.border,
               width: 1,
             ),
             gradient: RadialGradient(
               center: Alignment.topCenter,
-              radius: 1.25,
+              radius: 1.3,
               colors: [
-                statusAccent.withValues(alpha: shieldEnabled ? 0.10 : 0.05),
+                statusAccent.withValues(alpha: shieldEnabled ? 0.12 : 0.05),
                 tokens.surface,
               ],
             ),
@@ -72,7 +103,8 @@ class ShieldTab extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 5,
@@ -80,6 +112,9 @@ class ShieldTab extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: statusAccent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: statusAccent.withValues(alpha: 0.28),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -90,11 +125,18 @@ class ShieldTab extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: statusAccent,
                             shape: BoxShape.circle,
+                            boxShadow: [
+                              if (shieldEnabled)
+                                BoxShadow(
+                                  color: statusAccent.withValues(alpha: 0.55),
+                                  blurRadius: 6,
+                                ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          shieldEnabled ? 'LIVE DEFENSE' : 'PAUSED',
+                          statusLabel,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: statusAccent,
                             fontWeight: FontWeight.w800,
@@ -116,6 +158,8 @@ class ShieldTab extends StatelessWidget {
               ShieldOrb(
                 enabled: shieldEnabled,
                 score: protectionScore,
+                isExpectedCallMode: _isExemptMode,
+                metrics: orbMetrics,
                 onTap: () => onToggleShield(!shieldEnabled),
               ),
               const SizedBox(height: 10),
@@ -129,12 +173,18 @@ class ShieldTab extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                shieldEnabled
-                    ? 'All quiet · Score $protectionScore / 100'
-                    : 'Tap the shield or switch to resume screening',
+                !shieldEnabled
+                    ? 'Tap the shield or switch to resume screening'
+                    : (_isExemptMode
+                        ? 'Unknown calls allowed · ${expectedCallMinutes}m'
+                        : 'All quiet · Score $protectionScore / 100'),
                 style: CallShieldColors.tabular(
                   theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.textSecondary,
+                    color: _isExemptMode
+                        ? tokens.accentSecondary
+                        : tokens.textSecondary,
+                    fontWeight:
+                        _isExemptMode ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
                 textAlign: TextAlign.center,
@@ -142,7 +192,130 @@ class ShieldTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+
+        // Expecting a Call (Temporary Exemption) — immediately accessible above the fold
+        Container(
+          key: const Key('expected_call_card'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: _isExemptMode
+                  ? tokens.accentSecondary.withValues(alpha: 0.45)
+                  : tokens.border,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: tokens.accentSecondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.phone_callback_rounded,
+                      size: 15,
+                      color: tokens.accentSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Expecting a Call',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          'Waiting for a delivery or important call?',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: tokens.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _ExemptChip(
+                    key: const Key('exempt_30_chip'),
+                    label: '30 min',
+                    selected: expectedCallMinutes == 30,
+                    color: tokens.accentSecondary,
+                    onTap: () => onSetExpectedCallMinutes?.call(30),
+                  ),
+                  _ExemptChip(
+                    key: const Key('exempt_60_chip'),
+                    label: '60 min',
+                    selected: expectedCallMinutes == 60,
+                    color: tokens.accentSecondary,
+                    onTap: () => onSetExpectedCallMinutes?.call(60),
+                  ),
+                  _ExemptChip(
+                    key: const Key('exempt_off_chip'),
+                    label: 'Off',
+                    selected: expectedCallMinutes == null,
+                    color: tokens.textSecondary,
+                    onTap: () => onSetExpectedCallMinutes?.call(null),
+                  ),
+                ],
+              ),
+              if (_isExemptMode) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.accentSecondary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 13,
+                        color: tokens.accentSecondary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Unknown calls allowed · ${expectedCallMinutes}m',
+                        style: CallShieldColors.tabular(
+                          TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.accentSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
 
         // One-Tap Smart Presets
         SmartPresetSelector(
@@ -150,7 +323,7 @@ class ShieldTab extends StatelessWidget {
           enabled: shieldEnabled,
           onChanged: onSelectPreset,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
         // Compact KPI Row
         Row(
@@ -189,7 +362,74 @@ class ShieldTab extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 12),
+
+        // Weekly Peace-of-Mind Summary Bar
+        Container(
+          key: const Key('weekly_peace_of_mind_card'),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.insights_rounded,
+                    size: 16,
+                    color: tokens.accent,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Weekly Peace-of-Mind',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '~$minutesSaved min saved',
+                    style: CallShieldColors.tabular(
+                      theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: weeklyProgress,
+                  minHeight: 5,
+                  backgroundColor: tokens.surfaceElevated,
+                  valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$weeklyBlocked ${weeklyBlocked == 1 ? 'call' : 'calls'} blocked this week',
+                style: CallShieldColors.tabular(
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
 
         // Quick Actions Grid
         Text(
@@ -249,6 +489,53 @@ class ShieldTab extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _ExemptChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ExemptChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shieldColors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.14)
+              : tokens.surfaceElevated,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? color.withValues(alpha: 0.55) : tokens.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: CallShieldColors.tabular(
+            TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? color : tokens.textSecondary,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

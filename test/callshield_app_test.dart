@@ -1,7 +1,9 @@
+import 'package:dlibphonenumber/dlibphonenumber.dart' as dlib;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
+import 'package:pyro_phone_caller_identity_protocol/pyro_phone_caller_identity_protocol.dart';
 import 'package:pyro_phone_rules_protocol/pyro_phone_rules_protocol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yourcallyourrule/apps/callshield/callshield_app.dart';
@@ -14,6 +16,7 @@ import 'package:yourcallyourrule/features/cloud_drive/providers/cloud_sync_provi
 import 'package:yourcallyourrule/features/config/data/repositories/config_repository.dart';
 import 'package:yourcallyourrule/features/notifications/providers/notification_providers.dart';
 import 'package:yourcallyourrule/features/notifications/service/notification_service.dart';
+import 'package:yourcallyourrule/features/phone_caller_identity/services/caller_identity_service.dart';
 import 'package:yourcallyourrule/features/phone_history/data/repositories/call_log_repository_impl.dart';
 import 'package:yourcallyourrule/features/phone_history/repositories/call_log_repository.dart';
 import 'package:yourcallyourrule/features/phone_rules/repositories/rule_repository.dart';
@@ -22,6 +25,16 @@ import 'package:yourcallyourrule/features/phone_rules/repositories/rule_reposito
 class _FakeNotificationService extends Fake implements NotificationService {
   @override
   Future<void> initialize() async {}
+}
+
+class _FakeCallerIdentityService extends CallerIdentityService {
+  @override
+  Future<CallerIdData> getCallerId(String phoneNumber, dlib.Locale locale) async {
+    return CallerIdData(
+      phoneNumber: phoneNumber,
+      name: 'Suspected Spam',
+    );
+  }
 }
 
 class _InMemoryConfigRepository implements ConfigRepository {
@@ -153,6 +166,7 @@ Future<void> _pumpApp(
     ProviderScope(
       overrides: [
         notificationServiceProvider.overrideWithValue(_FakeNotificationService()),
+        callerIdentityServiceProvider.overrideWithValue(_FakeCallerIdentityService()),
         configRepositoryProvider.overrideWithValue(configRepo),
         callLogRepositoryProvider.overrideWithValue(callLogRepo),
         ruleRepositoryProvider.overrideWithValue(ruleRepo),
@@ -214,7 +228,7 @@ void main() {
     await tester.tap(find.byKey(const Key('shield_master_switch')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.descendant(of: shieldTab, matching: find.text('Protection Paused')), findsOneWidget);
-    expect(find.descendant(of: shieldTab, matching: find.text('PAUSED')), findsOneWidget);
+    expect(find.descendant(of: shieldTab, matching: find.text('PAUSED')), findsWidgets);
 
     // One-tap toggle via ShieldOrb: Paused -> Active
     await tester.tap(find.byKey(const Key('shield_orb_button')));
@@ -280,7 +294,21 @@ void main() {
     expect(find.descendant(of: rulesTab, matching: find.text('Time Window Filter')), findsOneWidget);
     expect(find.descendant(of: rulesTab, matching: find.text('Call Frequency Filter')), findsOneWidget);
     expect(find.descendant(of: rulesTab, matching: find.text('Dual-SIM Slot Policies')), findsOneWidget);
+    final rulesScrollable = find.descendant(
+      of: find.descendant(of: rulesTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.descendant(of: rulesTab, matching: find.text('Block & Allow Lists')),
+      200,
+      scrollable: rulesScrollable,
+    );
     expect(find.descendant(of: rulesTab, matching: find.text('Block & Allow Lists')), findsOneWidget);
+    await tester.drag(
+      find.descendant(of: rulesTab, matching: find.byType(ListView)),
+      const Offset(0, 600),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
 
     final ruleSwitches = find.descendant(of: rulesTab, matching: find.byType(Switch));
     expect(ruleSwitches, findsNWidgets(4));
@@ -511,5 +539,145 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ShieldOrb cycles telemetry, handles Expecting a Call exemption, and shows Weekly Peace-of-Mind', (tester) async {
+    await _pumpApp(tester, initialLogs: _sampleSeedLogs());
+
+    final shieldTab = find.byType(ShieldTab);
+
+    // Initial rolling metric: SCORE
+    expect(find.descendant(of: shieldTab, matching: find.text('SCORE')), findsOneWidget);
+
+    // Advance 3s -> BLOCKED
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.descendant(of: shieldTab, matching: find.text('BLOCKED')), findsOneWidget);
+
+    // Advance 3s -> RULES
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.descendant(of: shieldTab, matching: find.text('RULES')), findsOneWidget);
+
+    // Advance 3s -> ENGINE (free tier)
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.descendant(of: shieldTab, matching: find.text('ENGINE')), findsOneWidget);
+
+    // Weekly Peace-of-Mind card (2 blocked/rejected calls in _sampleSeedLogs)
+    final weeklyCard = find.byKey(const Key('weekly_peace_of_mind_card'));
+    final shieldScrollable = find.descendant(
+      of: find.descendant(of: shieldTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(weeklyCard, 200, scrollable: shieldScrollable);
+    await Scrollable.ensureVisible(tester.element(weeklyCard), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.descendant(of: weeklyCard, matching: find.text('Weekly Peace-of-Mind')), findsOneWidget);
+    expect(find.descendant(of: weeklyCard, matching: find.text('~4 min saved')), findsOneWidget);
+
+    // Expecting a Call temporary exemption card
+    final expectedCard = find.byKey(const Key('expected_call_card'));
+    await Scrollable.ensureVisible(tester.element(expectedCard), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('exempt_30_chip')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.descendant(of: expectedCard, matching: find.text('Unknown calls allowed · 30m')), findsOneWidget);
+    expect(find.text('EXEMPT MODE'), findsOneWidget);
+    expect(find.byKey(const Key('shield_orb_readout_exempt')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('exempt_60_chip')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.descendant(of: expectedCard, matching: find.text('Unknown calls allowed · 60m')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('exempt_off_chip')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('LIVE DEFENSE'), findsOneWidget);
+    expect(find.text('Unknown calls allowed · 60m'), findsNothing);
+
+    // Pausing shows PAUSED readout inside orb
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('shield_master_switch'))),
+      alignment: 0.5,
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('shield_master_switch')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('shield_orb_readout_paused')), findsOneWidget);
+  });
+
+  testWidgets('Number Lookup sheet and foolproof RulesTab presets work cleanly', (tester) async {
+    await _pumpApp(tester);
+
+    // 1. Expecting a Call card is immediately visible above the fold on 430x932
+    final expectedCardRect = tester.getRect(find.byKey(const Key('expected_call_card')));
+    expect(expectedCardRect.top, greaterThanOrEqualTo(0));
+    expect(expectedCardRect.bottom, lessThanOrEqualTo(932));
+
+    // 2. Open Phone Number Lookup sheet from AppBar
+    await tester.tap(find.byKey(const Key('appbar_lookup_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.enterText(find.byKey(const Key('lookup_phone_input')), '+1 415 555 0194');
+    await tester.tap(find.byKey(const Key('lookup_submit_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const Key('lookup_result_card')), findsOneWidget);
+    expect(find.byKey(const Key('lookup_allow_button')), findsOneWidget);
+    expect(find.byKey(const Key('lookup_block_button')), findsOneWidget);
+
+    // Tap Block to save rule & close sheet
+    await tester.tap(find.byKey(const Key('lookup_block_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('lookup_result_card')), findsNothing);
+
+    // 3. RulesTab foolproof controls: Time Window summary, Frequency presets, Dual-SIM hints
+    await _tapTab(tester, 'Rules');
+    final rulesTab = find.byType(RulesTab);
+
+    // Enable Call Frequency Filter (3rd switch) if currently off so preset chips show
+    final ruleSwitches = find.descendant(of: rulesTab, matching: find.byType(Switch));
+    if (find.byKey(const Key('freq_preset_gentle')).evaluate().isEmpty) {
+      await tester.tap(ruleSwitches.at(2));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    expect(find.descendant(of: rulesTab, matching: find.textContaining('Blocks repeat unknown calls within')), findsOneWidget);
+
+    await Scrollable.ensureVisible(tester.element(find.byKey(const Key('freq_preset_gentle'))), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('freq_preset_gentle')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.descendant(of: rulesTab, matching: find.text('7 reports')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('freq_preset_balanced')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.descendant(of: rulesTab, matching: find.text('5 reports')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('freq_preset_strict')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.descendant(of: rulesTab, matching: find.text('2 reports')), findsOneWidget);
+
+    // Dual-SIM Slot Policies hints (enable 4th switch if currently off)
+    final sim1Pill = find.descendant(of: rulesTab, matching: find.text('SIM 1'));
+    final rulesScrollable = find.descendant(
+      of: find.descendant(of: rulesTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(ruleSwitches.at(3), 200, scrollable: rulesScrollable);
+    await Scrollable.ensureVisible(tester.element(ruleSwitches.at(3)), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    if (sim1Pill.evaluate().isEmpty) {
+      await tester.tap(ruleSwitches.at(3));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await Scrollable.ensureVisible(tester.element(sim1Pill), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(sim1Pill);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.descendant(of: rulesTab, matching: find.text('Only SIM 1 is screened')), findsOneWidget);
   });
 }
