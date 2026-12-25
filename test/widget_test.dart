@@ -9,6 +9,7 @@ void main() {
         child: MyApp(),
       ),
     );
-    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }

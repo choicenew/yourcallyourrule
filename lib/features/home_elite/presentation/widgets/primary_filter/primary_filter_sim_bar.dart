@@ -104,12 +104,16 @@ class PrimaryFilterSimSlotBar extends ConsumerWidget {
               color: isActive ? color : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 4),
-            Text(
-              '$slotName ($statusText)',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                color: isSelected ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+            Flexible(
+              child: Text(
+                '$slotName ($statusText)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                  color: isSelected ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(width: 4),
