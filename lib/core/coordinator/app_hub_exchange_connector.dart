@@ -23,6 +23,7 @@ import 'connectors/central_database_exchange_connector.dart';
 import 'connectors/crowdsourcing_exchange_connector.dart';
 import 'connectors/database_sync_exchange_connector.dart';
 import 'connectors/notification_exchange_connector.dart';
+import 'connectors/spam_provider_exchange_connector.dart';
 import 'connectors/telephony_policy_exchange_connector.dart';
 
 export 'connectors/central_database_exchange_connector.dart';
@@ -30,6 +31,7 @@ export 'connectors/crowdsourcing_exchange_connector.dart';
 export 'connectors/database_sync_exchange_connector.dart';
 export 'connectors/notification_exchange_connector.dart';
 export 'connectors/sms_exchange_connector.dart';
+export 'connectors/spam_provider_exchange_connector.dart';
 export 'connectors/telephony_policy_exchange_connector.dart';
 
 final appHubExchangeConnectorProvider = Provider<AppHubExchangeConnector>((ref) {
@@ -56,6 +58,7 @@ final appHubExchangeConnectorProvider = Provider<AppHubExchangeConnector>((ref) 
     coordinator: coordinator,
   );
   final telephonyPolicy = TelephonyPolicyExchangeConnector(ref: ref);
+  final spamProvider = SpamProviderExchangeConnector(ref: ref);
 
   return AppHubExchangeConnector(
     ref: ref,
@@ -65,6 +68,7 @@ final appHubExchangeConnectorProvider = Provider<AppHubExchangeConnector>((ref) 
     crowdsourcing: crowdsourcing,
     notification: notification,
     telephonyPolicy: telephonyPolicy,
+    spamProvider: spamProvider,
   )..initializeConnectorBridge();
 });
 
@@ -78,6 +82,7 @@ class AppHubExchangeConnector {
   final CrowdsourcingExchangeConnector crowdsourcing;
   final NotificationExchangeConnector notification;
   final TelephonyPolicyExchangeConnector telephonyPolicy;
+  final SpamProviderExchangeConnector spamProvider;
 
   const AppHubExchangeConnector({
     required this.ref,
@@ -87,6 +92,7 @@ class AppHubExchangeConnector {
     required this.crowdsourcing,
     required this.notification,
     required this.telephonyPolicy,
+    required this.spamProvider,
   });
 
   CentralDatabaseHub get centralDatabaseHub => centralDatabase.centralDatabaseHub;
@@ -103,6 +109,7 @@ class AppHubExchangeConnector {
     databaseSync.initialize();
     crowdsourcing.initialize();
     telephonyPolicy.initialize();
+    spamProvider.initialize();
     notification.initialize();
     _registerAllFilterConnectors();
   }
