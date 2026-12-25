@@ -1,11 +1,22 @@
 # YourCallYourRule: 您的通话与短信规则，由您掌控
 
-**YourCallYourRule** 是一款功能强大且高度可定制的安卓应用，旨在让您完全控制来电和短信。您可以根据电话号码、关键字等创建个性化的拦截规则。
+**[English](README.md)** · **[配套项目：OmniSIM Bridge](https://github.com/choicenew/omni-sim-bridge)**
+
+**YourCallYourRule** 是一款高度可定制、本地优先的**来电显示、骚扰拦截与短信过滤**应用（覆盖 **Android / iOS / macOS / Linux / Windows**），基于 Flutter 3.50 + Material 3（`material_ui`）构建，支持正则黑白名单、双卡独立规则、STIR/SHAKEN 验证、QuickJS 插件、WebDAV/Drive/OneDrive 备份，以及开放的 **`omnisim.spam.v1`** 跨应用查询/标注契约。
+
+<p align="center">
+  <img src="docs/screenshots/callshield_shield_dark.png" width="170" alt="防护主页（深色）" />
+  <img src="docs/screenshots/callshield_shield_light.png" width="170" alt="防护主页（浅色）" />
+  <img src="docs/screenshots/callshield_history_dark.png" width="170" alt="拦截历史" />
+  <img src="docs/screenshots/callshield_settings_dark.png" width="170" alt="悬浮窗与同步设置" />
+</p>
+<p align="center"><sub>由 <code>lib/apps/callshield/callshield_app.dart</code>（Flutter 3.50 + 独立 <code>material_ui</code> 包）实际渲染</sub></p>
 
 - **Telegram 频道：** https://t.me/yourcallyourrule
 - **Telegram 群组：** https://t.me/+GHoPy6xwQEU1ZThh
 - **Google Play 测试版：** https://play.google.com/apps/testing/com.yours.yourcallyourrule
 - **Google Play 链接：** https://play.google.com/store/apps/details?id=com.yours.yourcallyourrule
+- **跨设备 SIM 桥接伴侣：** [OmniSIM Bridge](https://github.com/choicenew/omni-sim-bridge)（通过 `packages/spam_provider_bridge/` 提供 Android `ContentProvider`、桌面端 `127.0.0.1` 回环与 QuickJS `PluginResultChannel` 双向查询/标注）
 
 > **注意**：由于 Google Play 的政策限制，商店版本不包含短信过滤功能。如果您需要此功能，请从本仓库的 [Releases](https://github.com/choicenew/yourcallrule/releases) 页面下载相应版本。请注意，两种版本的应用无法同时安装。
 

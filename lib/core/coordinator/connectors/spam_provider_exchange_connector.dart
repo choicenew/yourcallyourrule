@@ -45,7 +45,7 @@ class SpamProviderExchangeConnector implements SpamProviderDelegate {
         (callerId.labels.isNotEmpty ? callerId.labels.first : null);
 
     if (verdict.shouldBlock) {
-      final isSilence = verdict.action?.name.toLowerCase().contains('silence') == true;
+      final isSilence = verdict.action?.actionName.toLowerCase().contains('silence') == true;
       return SpamQueryResult(
         verdict: isSilence ? SpamVerdict.silence : SpamVerdict.block,
         label: primaryLabel,

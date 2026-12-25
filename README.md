@@ -1,11 +1,22 @@
 # YourCallYourRule: Your Calls, Your Rules
-[中文版本](https://github.com/choicenew/yourcallyourrule/blob/main/READMECN.md)
-**YourCallYourRule** is a powerful and highly customizable Android application designed to give you complete control over your incoming calls. You can create personalized blocking rules based on phone numbers, keywords, and more.
+
+**[中文版本](READMECN.md)** · **[Companion: OmniSIM Bridge](https://github.com/choicenew/omni-sim-bridge)**
+
+**YourCallYourRule** is a customizable, local-first **caller ID, spam call blocker & SMS filter** for **Android, iOS, macOS, Linux, and Windows** — built with Flutter 3.50 + Material 3 (`material_ui`), regex rules, dual-SIM policies, STIR/SHAKEN verification, QuickJS plugins, WebDAV/Drive/OneDrive sync, and the open **`omnisim.spam.v1`** IPC contract.
+
+<p align="center">
+  <img src="docs/screenshots/callshield_shield_dark.png" width="170" alt="Call Shield (Dark)" />
+  <img src="docs/screenshots/callshield_shield_light.png" width="170" alt="Call Shield (Light)" />
+  <img src="docs/screenshots/callshield_history_dark.png" width="170" alt="Blocked Call History" />
+  <img src="docs/screenshots/callshield_settings_dark.png" width="170" alt="Overlay & Sync Settings" />
+</p>
+<p align="center"><sub>Real UI views rendered from <code>lib/apps/callshield/callshield_app.dart</code> (Flutter 3.50 + decoupled <code>material_ui</code>)</sub></p>
 
 - **Telegram Channel:** https://t.me/yourcallyourrule
 - **Telegram Group:** https://t.me/+GHoPy6xwQEU1ZThh
 - **Google Play (Beta):** https://play.google.com/apps/testing/com.yours.yourcallyourrule
 - **Google Play (Stable):** https://play.google.com/store/apps/details?id=com.yours.yourcallyourrule
+- **Cross-Device SIM Bridge Companion:** [OmniSIM Bridge](https://github.com/choicenew/omni-sim-bridge) (queries & labels numbers via `packages/spam_provider_bridge/` — Android `ContentProvider` + Desktop `127.0.0.1` loopback + QuickJS `PluginResultChannel`)
 
 > **Note**: You can also download the appropriate version from this repository's [Releases](https://github.com/choicenew/yourcallrule/releases) page. 
 
