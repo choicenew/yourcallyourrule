@@ -457,6 +457,12 @@ dependencies:
     path: packages/config/pyro_config_local
   pyro_config_remote:
     path: packages/config/pyro_config_remote
+  pyro_spam_provider_bridge_protocol:
+    path: packages/spam_provider_bridge/pyro_spam_provider_bridge_protocol
+  pyro_spam_provider_bridge_hub:
+    path: packages/spam_provider_bridge/pyro_spam_provider_bridge_hub
+  pyro_spam_provider_bridge_driver:
+    path: packages/spam_provider_bridge/pyro_spam_provider_bridge_driver
 
   material_ui: any
   cupertino_ui: any

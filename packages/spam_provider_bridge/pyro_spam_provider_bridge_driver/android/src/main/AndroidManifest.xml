@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.pyro.spam_provider_bridge">
+    <application>
+        <!-- Standard omnisim.spam.v1 ContentProvider (query: /v1/check, insert: /v1/label).
+             Uses ${applicationId} so flavors (e.g. com.yours.yourcallyourrule,
+             com.pyro.callshield) never collide when installed side-by-side. -->
+        <provider
+            android:name=".OmniSimSpamContentProvider"
+            android:authorities="${applicationId}.omnisim.spam"
+            android:enabled="true"
+            android:exported="true" />
+    </application>
+</manifest>

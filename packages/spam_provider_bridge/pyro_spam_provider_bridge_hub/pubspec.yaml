@@ -1,0 +1,14 @@
+name: pyro_spam_provider_bridge_hub
+description: Dumb mediator hub for the omnisim.spam.v1 cross-app query & label contract.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  pyro_spam_provider_bridge_protocol:
+    path: ../pyro_spam_provider_bridge_protocol
+
+dev_dependencies:
+  test: ^1.24.0

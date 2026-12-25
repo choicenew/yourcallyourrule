@@ -1,0 +1,28 @@
+name: pyro_spam_provider_bridge_driver
+description: Android ContentProvider driver exporting the omnisim.spam.v1 query & label interface.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  pyro_spam_provider_bridge_protocol:
+    path: ../pyro_spam_provider_bridge_protocol
+  pyro_spam_provider_bridge_hub:
+    path: ../pyro_spam_provider_bridge_hub
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.pyro.spam_provider_bridge
+        pluginClass: SpamProviderBridgePlugin

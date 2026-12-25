@@ -1,0 +1,2 @@
+-keep class com.pyro.spam_provider_bridge.OmniSimSpamContentProvider { *; }
+-keep class com.pyro.spam_provider_bridge.SpamProviderBridgePlugin { *; }
