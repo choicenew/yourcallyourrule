@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
 import 'package:pyro_phone_caller_identity_protocol/pyro_phone_caller_identity_protocol.dart';
+import 'package:pyro_phone_lookup_plugin_protocol/pyro_phone_lookup_plugin_protocol.dart';
 import 'package:pyro_phone_rules_protocol/pyro_phone_rules_protocol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yourcallyourrule/apps/callshield/callshield_app.dart';
@@ -19,6 +20,8 @@ import 'package:yourcallyourrule/features/notifications/service/notification_ser
 import 'package:yourcallyourrule/features/phone_caller_identity/services/caller_identity_service.dart';
 import 'package:yourcallyourrule/features/phone_history/data/repositories/call_log_repository_impl.dart';
 import 'package:yourcallyourrule/features/phone_history/repositories/call_log_repository.dart';
+import 'package:yourcallyourrule/features/phone_plugin/data/repositories/plugin_repository_impl.dart';
+import 'package:yourcallyourrule/features/phone_plugin/repositories/plugin_repository.dart';
 import 'package:yourcallyourrule/features/phone_rules/repositories/rule_repository.dart';
 import 'package:yourcallyourrule/features/phone_rules/repositories/rule_repository_impl.dart';
 
@@ -94,6 +97,29 @@ class _InMemoryCallLogRepository extends Fake implements CallLogRepository {
   }
 }
 
+class _InMemoryPluginRepository extends Fake implements PluginRepository {
+  final List<PluginSourceData> _plugins = [];
+
+  @override
+  Future<List<PluginSourceData>> getAll() async => List.unmodifiable(_plugins);
+
+  @override
+  Future<List<PluginSourceData>> getEnabled() async => List.unmodifiable(_plugins);
+
+  @override
+  Future<PluginSourceData> save(PluginSourceData entity) async {
+    _plugins.add(entity);
+    return entity;
+  }
+
+  @override
+  Future<bool> deleteById(String id) async {
+    final before = _plugins.length;
+    _plugins.removeWhere((p) => p.name == id || p.phoneNumber == id);
+    return _plugins.length != before;
+  }
+}
+
 class _InMemoryRuleRepository extends Fake implements RuleRepository {
   _InMemoryRuleRepository([List<PhoneRuleEntity>? initial])
       : _rules = List<PhoneRuleEntity>.from(initial ?? const []);
@@ -161,6 +187,7 @@ Future<void> _pumpApp(
   final configRepo = _InMemoryConfigRepository();
   final callLogRepo = _InMemoryCallLogRepository(initialLogs);
   final ruleRepo = _InMemoryRuleRepository(initialRules);
+  final pluginRepo = _InMemoryPluginRepository();
 
   await tester.pumpWidget(
     ProviderScope(
@@ -170,6 +197,7 @@ Future<void> _pumpApp(
         configRepositoryProvider.overrideWithValue(configRepo),
         callLogRepositoryProvider.overrideWithValue(callLogRepo),
         ruleRepositoryProvider.overrideWithValue(ruleRepo),
+        pluginRepositoryProvider.overrideWithValue(pluginRepo),
         cloudSyncStatusProvider.overrideWith(
           (ref) async => {
             'connected': true,
@@ -679,5 +707,58 @@ void main() {
     await tester.tap(sim1Pill);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.descendant(of: rulesTab, matching: find.text('Only SIM 1 is screened')), findsOneWidget);
+  });
+
+  testWidgets('Country Databases, Lookup Plugins, and Community defense note render cleanly', (tester) async {
+    await _pumpApp(tester);
+    await _tapTab(tester, 'Settings');
+
+    final settingsTab = find.byType(SettingsTab);
+    final settingsScrollable = find.descendant(
+      of: find.descendant(of: settingsTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
+
+    // Country Databases sheet
+    final countryTile = find.byKey(const Key('settings_country_db_tile'));
+    await tester.scrollUntilVisible(countryTile, 200, scrollable: settingsScrollable);
+    await Scrollable.ensureVisible(tester.element(countryTile), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(countryTile);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byKey(const Key('country_search_input')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('country_search_input')), 'United States');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('country_row_US')), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const Key('country_search_input')))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Lookup Plugins sheet
+    final pluginsTile = find.byKey(const Key('settings_plugins_tile'));
+    await tester.scrollUntilVisible(pluginsTile, 200, scrollable: settingsScrollable);
+    await Scrollable.ensureVisible(tester.element(pluginsTile), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(pluginsTile);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byKey(const Key('plugin_url_input')), findsOneWidget);
+    expect(find.byKey(const Key('plugin_add_button')), findsOneWidget);
+    expect(find.text('No plugins installed yet'), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const Key('plugin_url_input')))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Community defense auto-upload transparency note (no opt-out toggle)
+    final communityNote = find.text(
+      'Community defense: blocked & reported numbers automatically strengthen shared protection.',
+    );
+    await tester.scrollUntilVisible(communityNote, 200, scrollable: settingsScrollable);
+    expect(communityNote, findsOneWidget);
+    expect(find.textContaining('Opt out'), findsNothing);
+    expect(find.textContaining('opt-out'), findsNothing);
   });
 }

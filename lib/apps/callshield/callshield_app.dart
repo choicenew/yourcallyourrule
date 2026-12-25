@@ -11,12 +11,16 @@ import 'package:yourcallyourrule/apps/callshield/screens/rules_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/settings_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/shield_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
+import 'package:yourcallyourrule/apps/callshield/widgets/country_databases_sheet.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/number_lookup_sheet.dart';
+import 'package:yourcallyourrule/apps/callshield/widgets/plugins_sheet.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/pro_subscription_sheet.dart';
+import 'package:yourcallyourrule/core/coordinator/app_coordinator.dart';
 import 'package:yourcallyourrule/core/coordinator/app_hub_exchange_connector.dart';
 import 'package:yourcallyourrule/features/cloud_drive/providers/cloud_sync_provider.dart';
 import 'package:yourcallyourrule/features/commercial/services/commercial_service.dart';
 import 'package:yourcallyourrule/features/config/data/repositories/config_repository.dart';
+import 'package:yourcallyourrule/features/country_database/provider/country_selection_provider.dart';
 import 'package:yourcallyourrule/features/home/di/home_stats_provider.dart';
 import 'package:yourcallyourrule/features/local_filter/config/local_count_filter_config.dart';
 import 'package:yourcallyourrule/features/local_filter/services/local_count_filter_service.dart';
@@ -25,6 +29,7 @@ import 'package:yourcallyourrule/features/phone_evaluators/evaluators/call_prote
 import 'package:yourcallyourrule/features/phone_filter/providers/sim_slot_config_provider.dart';
 import 'package:yourcallyourrule/features/phone_history/provider/call_event_listener_provider.dart';
 import 'package:yourcallyourrule/features/phone_history/providers/call_logs_provider.dart';
+import 'package:yourcallyourrule/features/phone_plugin/providers/plugins_provider.dart';
 import 'package:yourcallyourrule/features/phone_rules/providers/rules_provider.dart';
 import 'package:yourcallyourrule/features/phone_time_interception/service/time_interceptor_service.dart';
 import 'package:yourcallyourrule/features/phone_time_interception/time_interceptor_config.dart';
@@ -302,6 +307,30 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
     }
   }
 
+  void _emitCrowdsourcingProposal({
+    required String phoneNumber,
+    required String actionType,
+    required String label,
+  }) {
+    try {
+      ref.read(appCoordinatorProvider).emit(
+        'crowdsourcing_propose_item',
+        {
+          'domain': 'system_rule',
+          'entityKey': phoneNumber,
+          'payload': {
+            'phoneNumber': phoneNumber,
+            'actionType': actionType,
+            'label': label,
+          },
+          'deviceId': 'callshield',
+        },
+      );
+    } catch (e) {
+      debugPrint('CallShield crowdsourcing propose skipped: $e');
+    }
+  }
+
   Future<void> _addRule(String number, String actionType) async {
     final rule = PhoneRuleEntity(
       id: 'cs_${DateTime.now().microsecondsSinceEpoch}',
@@ -311,6 +340,11 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
     );
     await ref.read(rulesProvider.notifier).addRule(rule);
     ref.invalidate(homeStatsProvider);
+    _emitCrowdsourcingProposal(
+      phoneNumber: number,
+      actionType: actionType,
+      label: number,
+    );
   }
 
   Future<void> _deleteRule(String ruleId) async {
@@ -322,15 +356,21 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
     final label = (entry.name != null && entry.name!.trim().isNotEmpty)
         ? entry.name!.trim()
         : entry.phoneNumber;
+    final actionType =
+        allow ? PhoneRuleEntity.actionAllow : PhoneRuleEntity.actionBlock;
     final rule = PhoneRuleEntity(
       id: 'cs_${DateTime.now().microsecondsSinceEpoch}',
       name: label,
       phoneNumber: entry.phoneNumber,
-      actionType:
-          allow ? PhoneRuleEntity.actionAllow : PhoneRuleEntity.actionBlock,
+      actionType: actionType,
     );
     await ref.read(rulesProvider.notifier).addRule(rule);
     ref.invalidate(homeStatsProvider);
+    _emitCrowdsourcingProposal(
+      phoneNumber: entry.phoneNumber,
+      actionType: actionType,
+      label: label,
+    );
   }
 
   void _showQuickCheckSheet(bool shieldEnabled, int activeRuleCount) {
@@ -426,6 +466,10 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
             const LocalCountFilterConfig();
     final simConfig =
         ref.watch(simSlotConfigProvider).value ?? const SimSlotConfigState();
+    final selectedCountryCodes =
+        ref.watch(selectedCountriesProvider).value ?? const <String>[];
+    final loadedPluginCount =
+        (ref.watch(pluginsProvider).value ?? const []).length;
     final isMonthlySubscribed = ref.watch(isVipUserProvider);
     final cloudStatusAsync = isMonthlySubscribed
         ? ref.watch(cloudSyncStatusProvider)
@@ -658,11 +702,16 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                   activeRuleCount: activeRuleCount,
                   blockRuleCount: blockRules.length,
                   allowRuleCount: allowRules.length,
+                  selectedCountryCount: selectedCountryCodes.length,
+                  pluginCount: loadedPluginCount,
                   themeMode: themeMode,
                   cloudStatusSubtitle: _formatCloudSubtitle(cloudStatusAsync),
                   onOpenSubscription: () =>
                       _openSubscriptionSheet(isMonthlySubscribed),
                   onOpenRules: () => setState(() => _currentIndex = 1),
+                  onOpenCountryDatabases: () =>
+                      showCountryDatabasesSheet(context),
+                  onOpenPlugins: () => showPluginsSheet(context),
                   onRestoreSubscription: _restoreSubscription,
                   onOverlayChanged: _setOverlayPreference,
                   onNotifyBlockedChanged: _setNotifyBlockedPreference,

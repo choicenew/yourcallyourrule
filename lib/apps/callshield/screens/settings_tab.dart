@@ -19,10 +19,14 @@ class SettingsTab extends StatelessWidget {
   final int activeRuleCount;
   final int blockRuleCount;
   final int allowRuleCount;
+  final int selectedCountryCount;
+  final int pluginCount;
   final ThemeMode themeMode;
   final String cloudStatusSubtitle;
   final VoidCallback onOpenSubscription;
   final VoidCallback onOpenRules;
+  final VoidCallback? onOpenCountryDatabases;
+  final VoidCallback? onOpenPlugins;
   final VoidCallback onRestoreSubscription;
   final ValueChanged<bool> onOverlayChanged;
   final ValueChanged<bool> onNotifyBlockedChanged;
@@ -40,10 +44,14 @@ class SettingsTab extends StatelessWidget {
     this.activeRuleCount = 3,
     this.blockRuleCount = 0,
     this.allowRuleCount = 0,
+    this.selectedCountryCount = 0,
+    this.pluginCount = 0,
     required this.themeMode,
     this.cloudStatusSubtitle = 'Shared database & backup active',
     required this.onOpenSubscription,
     required this.onOpenRules,
+    this.onOpenCountryDatabases,
+    this.onOpenPlugins,
     required this.onRestoreSubscription,
     required this.onOverlayChanged,
     required this.onNotifyBlockedChanged,
@@ -157,7 +165,45 @@ class SettingsTab extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        // c. Cloud & Data
+        // c. Plugins
+        _SectionHeader(title: 'Plugins'),
+        const SizedBox(height: 10),
+        _SettingsGroupCard(
+          children: [
+            ListTile(
+              key: const Key('settings_plugins_tile'),
+              leading: _IconBadge(
+                icon: Icons.extension_outlined,
+                color: tokens.accentSecondary,
+              ),
+              title: Text(
+                'Lookup Plugins',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
+              ),
+              subtitle: Text(
+                pluginCount > 0
+                    ? '$pluginCount installed'
+                    : 'No plugins loaded',
+                style: CallShieldColors.tabular(
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: tokens.textMuted,
+              ),
+              onTap: onOpenPlugins,
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        // d. Cloud & Data
         _SectionHeader(title: 'Cloud & Data'),
         const SizedBox(height: 10),
         _SettingsGroupCard(
@@ -255,7 +301,61 @@ class SettingsTab extends StatelessWidget {
               ),
               onTap: onOpenRules,
             ),
+            Divider(height: 1, color: tokens.border),
+            ListTile(
+              key: const Key('settings_country_db_tile'),
+              leading: _IconBadge(
+                icon: Icons.public_rounded,
+                color: tokens.accent,
+              ),
+              title: Text(
+                'Country Databases',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
+              ),
+              subtitle: Text(
+                selectedCountryCount > 0
+                    ? '$selectedCountryCount ${selectedCountryCount == 1 ? 'region' : 'regions'} selected'
+                    : 'Choose regions for offline lookup',
+                style: CallShieldColors.tabular(
+                  theme.textTheme.bodySmall?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: tokens.textMuted,
+              ),
+              onTap: onOpenCountryDatabases,
+            ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.shield_outlined,
+                size: 13,
+                color: tokens.textMuted,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Community defense: blocked & reported numbers automatically strengthen shared protection.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: tokens.textMuted,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
 
