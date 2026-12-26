@@ -25,6 +25,7 @@ class ShieldTab extends StatelessWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenUpgrade;
   final VoidCallback onQuickCheck;
+  final VoidCallback? onShareWeeklyReceipt;
 
   const ShieldTab({
     super.key,
@@ -45,6 +46,7 @@ class ShieldTab extends StatelessWidget {
     required this.onOpenSettings,
     required this.onOpenUpgrade,
     required this.onQuickCheck,
+    this.onShareWeeklyReceipt,
   });
 
   bool get _isExemptMode => shieldEnabled && expectedCallMinutes != null;
@@ -404,6 +406,24 @@ class ShieldTab extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onShareWeeklyReceipt != null) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: const Key('weekly_receipt_share_button'),
+                      tooltip: 'Share weekly report',
+                      onPressed: onShareWeeklyReceipt,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      icon: Icon(
+                        Icons.ios_share_rounded,
+                        size: 16,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 8),

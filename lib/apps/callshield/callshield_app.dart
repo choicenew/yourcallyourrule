@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
@@ -10,11 +11,13 @@ import 'package:yourcallyourrule/apps/callshield/screens/activity_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/rules_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/settings_tab.dart';
 import 'package:yourcallyourrule/apps/callshield/screens/shield_tab.dart';
+import 'package:yourcallyourrule/apps/callshield/services/shield_quotes_service.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/country_databases_sheet.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/number_lookup_sheet.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/plugins_sheet.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/pro_subscription_sheet.dart';
+import 'package:yourcallyourrule/apps/callshield/widgets/shield_receipt_sheet.dart';
 import 'package:yourcallyourrule/core/coordinator/app_coordinator.dart';
 import 'package:yourcallyourrule/core/coordinator/app_hub_exchange_connector.dart';
 import 'package:yourcallyourrule/features/cloud_drive/providers/cloud_sync_provider.dart';
@@ -96,6 +99,9 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   }
 
   void _setExpectedCallMinutes(int? minutes) {
+    if (_hapticsEnabled) {
+      HapticFeedback.selectionClick();
+    }
     _expectedCallTimer?.cancel();
     _expectedCallTimer = null;
     setState(() {
@@ -118,6 +124,7 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   Future<void> _loadLocalPreferences() async {
     try {
       final repo = ref.read(configRepositoryProvider);
+      await ShieldQuotesService.instance.loadCachedQuotes(repo);
       final overlayMap = await repo.getConfig(_overlayPrefKey);
       final notifyMap = await repo.getConfig(_notifyBlockedPrefKey);
       final retentionMap = await repo.getConfig(_logRetentionPrefKey);
@@ -209,6 +216,9 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   }
 
   Future<void> _applyPreset(SmartPreset preset) async {
+    if (_hapticsEnabled) {
+      HapticFeedback.selectionClick();
+    }
     debugPrint('CallShield preset switched to: ${preset.name}');
     setState(() {
       _selectedPreset = preset;
@@ -332,6 +342,9 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   }
 
   Future<void> _addRule(String number, String actionType) async {
+    if (_hapticsEnabled) {
+      HapticFeedback.lightImpact();
+    }
     final rule = PhoneRuleEntity(
       id: 'cs_${DateTime.now().microsecondsSinceEpoch}',
       name: number,
@@ -353,6 +366,9 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   }
 
   Future<void> _setRuleForCaller(CallLogEntry entry, bool allow) async {
+    if (_hapticsEnabled) {
+      HapticFeedback.lightImpact();
+    }
     final label = (entry.name != null && entry.name!.trim().isNotEmpty)
         ? entry.name!.trim()
         : entry.phoneNumber;
@@ -629,8 +645,12 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                   expectedCallMinutes: _expectedCallMinutes,
                   isMonthlySubscribed: isMonthlySubscribed,
                   overlayEnabled: _overlayEnabled,
-                  onToggleShield: (v) =>
-                      setState(() => _manualShieldOverride = v),
+                  onToggleShield: (v) {
+                    if (_hapticsEnabled) {
+                      HapticFeedback.mediumImpact();
+                    }
+                    setState(() => _manualShieldOverride = v);
+                  },
                   onSelectPreset: _applyPreset,
                   onSetExpectedCallMinutes: _setExpectedCallMinutes,
                   onOpenRules: () => setState(() => _currentIndex = 1),
@@ -639,6 +659,17 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                       _openSubscriptionSheet(isMonthlySubscribed),
                   onQuickCheck: () =>
                       _showQuickCheckSheet(shieldEnabled, activeRuleCount),
+                  onShareWeeklyReceipt: () => showShieldReceiptSheet(
+                    context,
+                    weeklyBlocked: weeklyBlockedCount,
+                    blockedToday: blockedTodayCount,
+                    score: protectionScore,
+                    presetLabel: _selectedPreset.label,
+                    isPro: isMonthlySubscribed,
+                    hapticsEnabled: _hapticsEnabled,
+                    onUpgradePro: () =>
+                        _openSubscriptionSheet(isMonthlySubscribed),
+                  ),
                 ),
                 RulesTab(
                   selectedPreset: _selectedPreset,
@@ -667,11 +698,16 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                       .updateConfig(
                         countConfig.copyWith(enableLocalCountFilter: v),
                       ),
-                  onFrequencyThresholdChanged: (t) => ref
-                      .read(localCountFilterConfigProvider.notifier)
-                      .updateConfig(
-                        countConfig.copyWith(countThreshold: t),
-                      ),
+                  onFrequencyThresholdChanged: (t) {
+                    if (_hapticsEnabled) {
+                      HapticFeedback.selectionClick();
+                    }
+                    ref
+                        .read(localCountFilterConfigProvider.notifier)
+                        .updateConfig(
+                          countConfig.copyWith(countThreshold: t),
+                        );
+                  },
                   onSimRulesChanged: (v) {
                     final notifier = ref.read(simSlotConfigProvider.notifier);
                     if (v) {
@@ -735,8 +771,12 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
         ),
         child: NavigationBar(
           selectedIndex: _currentIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _currentIndex = index),
+          onDestinationSelected: (index) {
+            if (_hapticsEnabled && index != _currentIndex) {
+              HapticFeedback.selectionClick();
+            }
+            setState(() => _currentIndex = index);
+          },
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.shield_outlined),

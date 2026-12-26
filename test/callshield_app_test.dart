@@ -761,4 +761,60 @@ void main() {
     expect(find.textContaining('Opt out'), findsNothing);
     expect(find.textContaining('opt-out'), findsNothing);
   });
+
+  testWidgets('Weekly Receipt sheet switches all 4 styles, shuffles quote, and gates Champagne Gold', (tester) async {
+    await _pumpApp(tester, initialLogs: _sampleSeedLogs());
+
+    final shieldTab = find.byType(ShieldTab);
+    final shieldScrollable = find.descendant(
+      of: find.descendant(of: shieldTab, matching: find.byType(ListView)),
+      matching: find.byType(Scrollable),
+    );
+    final shareBtn = find.byKey(const Key('weekly_receipt_share_button'));
+    await tester.scrollUntilVisible(shareBtn, 200, scrollable: shieldScrollable);
+    await Scrollable.ensureVisible(tester.element(shareBtn), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(shareBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // Default style controls present
+    expect(find.byKey(const Key('receipt_style_thermal')), findsOneWidget);
+    expect(find.byKey(const Key('receipt_style_obsidian')), findsOneWidget);
+    expect(find.byKey(const Key('receipt_style_modern')), findsOneWidget);
+    expect(find.byKey(const Key('receipt_style_gold')), findsOneWidget);
+    expect(find.byKey(const Key('receipt_shuffle_quote')), findsOneWidget);
+    expect(find.byKey(const Key('receipt_share_button')), findsOneWidget);
+
+    // Free tier: Thermal -> Share Card
+    await tester.tap(find.byKey(const Key('receipt_style_thermal')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Share Card'), findsOneWidget);
+    expect(find.text('PROTECTED'), findsOneWidget);
+
+    // Switch through Obsidian Tech & Modern Minimal
+    await Scrollable.ensureVisible(tester.element(find.byKey(const Key('receipt_style_obsidian'))), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('receipt_style_obsidian')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Share Card'), findsOneWidget);
+
+    await Scrollable.ensureVisible(tester.element(find.byKey(const Key('receipt_style_modern'))), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('receipt_style_modern')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Share Card'), findsOneWidget);
+
+    // Shuffle quote
+    await tester.tap(find.byKey(const Key('receipt_shuffle_quote')));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Champagne Gold is PRO exclusive on Free tier
+    await Scrollable.ensureVisible(tester.element(find.byKey(const Key('receipt_style_gold'))), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.byKey(const Key('receipt_style_gold')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Unlock with Pro'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

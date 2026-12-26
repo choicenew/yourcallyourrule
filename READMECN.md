@@ -41,17 +41,17 @@
 
 `YourCallYourRule` 的核心优势之一是其强大的插件系统，允许您通过抓取网页数据来识别陌生号码。
 
-*   **插件目录**：所有官方和社区贡献的插件都位于本仓库的 `/plugins` 目录下。
-*   **模板文件**：在 `/plugins` 目录中，我们提供了一个 `template.js` 文件，您可以基于此模板来开发自己的插件。
-*   **更新状态**：请注意，目前只有 `/plugins` 目录下的插件是最新且经过维护的。
+*   **插件仓库**：所有官方和社区维护的插件均位于 [choicenew/yourcallrule/plugins_standard](https://github.com/choicenew/yourcallrule/tree/main/plugins_standard)（索引文件：[`plugins_index.json`](https://github.com/choicenew/yourcallrule/blob/main/plugins_standard/plugins_index.json)）。
+*   **清单规范**：插件结构与规范请参考 [`MANIFEST_SPEC.md`](https://github.com/choicenew/yourcallrule/blob/main/plugins_standard/MANIFEST_SPEC.md)。
+*   **更新状态**：原 `/plugins` 目录已废弃，请统一使用 `/plugins_standard` 获取最新维护的插件。
 
 ### 如何创建与测试自己的插件？（AI 自动化测试工作流）
 
 无需安装或运行 Android 模拟器，即可轻松开发并测试插件：
 
-1. **下载/打开 `plugindemo`**：使用本仓库中的独立 `plugindemo` 示例工程，其中包含了全套插件服务与本地无模拟器测试工具。
-2. **AI 自动化 Skill (`SKILL.md`)**：将目标查询网页源码（或 API 文档）与 [plugindemo/SKILL.md](file:///C:/Users/Ngokel/Desktop/en/test/github/yourcallyourrulemixhistory/plugindemo/SKILL.md) 技能文档一同提供给 AI（如 Cursor, ChatGPT, Gemini, Claude 等）。
-3. **全自动编写与单元测试**：AI 将严格遵照 `SKILL.md` 中的标准 SOP，自动选择最新的 API 模版（`Chinese_API.js` 等）或非 API 纯正则 HTML 模版（`Chinese.js`, `Universal_Regex_API_HTML_CN.js` 等）编写脚本，并直接在本地 QuickJS 环境中运行单测与自愈校验。
+1. **查看插件仓库**：参考 [choicenew/yourcallrule](https://github.com/choicenew/yourcallrule) 中的现有插件与示例。
+2. **AI 自动化 Skill (`SKILL.md`)**：将目标查询网页源码（或 API 文档）与 [`SKILL.md`](https://github.com/choicenew/yourcallrule/blob/main/SKILL.md) 技能文档一同提供给 AI（如 Cursor, ChatGPT, Gemini, Claude 等）。
+3. **全自动编写与单元测试**：AI 将严格遵照 `SKILL.md` 中的标准 SOP 编写脚本，并直接在本地 QuickJS 环境中运行单测与自愈校验。
 
 ## 贡献与支持
 

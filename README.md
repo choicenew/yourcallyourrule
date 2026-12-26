@@ -25,7 +25,7 @@
 
 > **Note**: You can also download the appropriate version from this repository's [Releases](https://github.com/choicenew/yourcallrule/releases) page. 
 
-> **NEW Plugin Repo**: The new plugins are now supported by a new developer. You can also download version from this repository's [New Developer](https://github.com/ngodeel/yourcallrule) page.
+> **Plugin & Rulesets Repo**: Official and community-maintained plugins are hosted at [choicenew/yourcallrule/plugins_standard](https://github.com/choicenew/yourcallrule/tree/main/plugins_standard).
 ## Core Features
 
 *   **Blacklist & Whitelist Management**: Easily create lists of allowed and blocked numbers.
@@ -42,17 +42,17 @@
 
 One of the core strengths of `YourCallYourRule` is its powerful plugin system, which allows you to identify unknown numbers by scraping data from websites.
 
-*   **Plugin Directory**: All official and community-contributed plugins are located in the `/plugins` directory of this repository.
-*   **Template File**: Inside the `/plugins` directory, you'll find a `template.js` file. You can use this as a starting point to develop your own plugins.
-*   **Update Status**: Please note that only the plugins located directly in the `/plugins` directory are currently maintained and up-to-date.
+*   **Plugin Repository**: All official and community-maintained plugins live in [choicenew/yourcallrule/plugins_standard](https://github.com/choicenew/yourcallrule/tree/main/plugins_standard) (indexed by [`plugins_index.json`](https://github.com/choicenew/yourcallrule/blob/main/plugins_standard/plugins_index.json)).
+*   **Manifest Spec**: Plugin structure and conventions are documented in [`MANIFEST_SPEC.md`](https://github.com/choicenew/yourcallrule/blob/main/plugins_standard/MANIFEST_SPEC.md).
+*   **Update Status**: The legacy `/plugins` folder is deprecated; use `/plugins_standard` for the latest maintained plugins.
 
 ### How to Create & Test Your Own Plugin (AI Automation Workflow)
 
 You can develop and test plugins seamlessly without installing an Android emulator:
 
-1. **Download / Open `plugindemo`**: Use the standalone `plugindemo` folder in this repository, which contains all plugin services and local testing tools.
-2. **AI Automation Skill (`SKILL.md`)**: Provide your AI (ChatGPT, Gemini, Claude, Cursor, etc.) with the target website HTML (or API docs) and the [plugindemo/SKILL.md](file:///C:/Users/Ngokel/Desktop/en/test/github/yourcallyourrulemixhistory/plugindemo/SKILL.md) file.
-3. **Automated Generation & Testing**: The AI will follow the official SOP in `SKILL.md` to automatically generate the plugin JS using the latest API/Regex templates (`Chinese.js`, `Chinese_API.js`, `Universal_Regex_API_HTML_CN.js`, etc.) and run headless QuickJS unit tests locally.
+1. **Open the Plugin Repository**: Reference [choicenew/yourcallrule](https://github.com/choicenew/yourcallrule) for existing plugins and examples.
+2. **AI Automation Skill (`SKILL.md`)**: Provide your AI (ChatGPT, Gemini, Claude, Cursor, etc.) with the target website HTML (or API docs) and [`SKILL.md`](https://github.com/choicenew/yourcallrule/blob/main/SKILL.md).
+3. **Automated Generation & Testing**: The AI will follow the official SOP in `SKILL.md` to generate the plugin JS using the standard templates and run headless QuickJS unit tests locally.
 
 ## Contributing & Support
 
