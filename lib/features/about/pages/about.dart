@@ -28,8 +28,8 @@ class AboutPage extends StatelessWidget {
         child: pkg_about.AboutPage(
           config: pkg_about.AboutConfig(
             appName: 'Your Call Your Rule',
-            version: '4.25.1',
-            buildNumber: '4251',
+            version: '5.0.0',
+            buildNumber: '5000',
             tagline: 'Your Call, Your Rule - NextGen Spam Call & SMS Interceptor',
             description: 'Powerful, privacy-first offline phone call and SMS filter engine with multi-SIM slot rules, remote crowdsourcing intelligence, and cloud drive backup.',
             developers: const [
