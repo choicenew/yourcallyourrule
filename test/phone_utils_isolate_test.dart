@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yourcallyourrule/common/utils/phone_utils.dart';
+import 'package:yourcallyourrule/features/phone_subscription/utils/phone_utils.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
