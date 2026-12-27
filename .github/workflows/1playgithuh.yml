@@ -172,6 +172,8 @@ jobs:
           flutter build apk --split-per-abi --release --flavor yourcallyourrule
           flutter build apk --release --flavor yourcallyourrule
           flutter build appbundle --release --flavor callshield -t lib/main_callshield.dart
+          flutter build apk --split-per-abi --release --flavor callshield -t lib/main_callshield.dart
+          flutter build apk --release --flavor callshield -t lib/main_callshield.dart
       # ==========================================================
       # 发布步骤 (已全部设置为独立运行，互不影响)
       # ==========================================================
@@ -208,3 +210,4 @@ jobs:
           allowUpdates: true
           artifacts: |
             build/app/outputs/bundle/callshieldRelease/app-callshield-release.aab
+            build/app/outputs/flutter-apk/app-callshield-*.apk
