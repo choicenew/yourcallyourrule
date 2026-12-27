@@ -78,9 +78,18 @@ class ShieldTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        // Hero Protection Command Card (swipeable carousel with tasteful House Ad slide for Free users)
+        // Hero Protection Command Card (4 value slides + tasteful House Ad slide for Free users)
         _HeroCarousel(
           isPro: isMonthlySubscribed,
+          blockedToday: blockedToday,
+          weeklyBlocked: weeklyBlocked,
+          activeRuleCount: activeRuleCount,
+          totalRules: totalRules,
+          protectionScore: protectionScore,
+          presetLabel: selectedPreset.label,
+          shieldEnabled: shieldEnabled,
+          onOpenRules: onOpenRules,
+          onShareWeeklyReceipt: onShareWeeklyReceipt,
           onOpenUpgrade: onOpenUpgrade,
           heroCard: AnimatedContainer(
             duration: const Duration(milliseconds: 280),
@@ -644,11 +653,29 @@ class _QuickActionTile extends StatelessWidget {
 
 class _HeroCarousel extends StatefulWidget {
   final bool isPro;
+  final int blockedToday;
+  final int weeklyBlocked;
+  final int activeRuleCount;
+  final int totalRules;
+  final int protectionScore;
+  final String presetLabel;
+  final bool shieldEnabled;
+  final VoidCallback onOpenRules;
+  final VoidCallback? onShareWeeklyReceipt;
   final Widget heroCard;
   final VoidCallback onOpenUpgrade;
 
   const _HeroCarousel({
     required this.isPro,
+    required this.blockedToday,
+    required this.weeklyBlocked,
+    required this.activeRuleCount,
+    required this.totalRules,
+    required this.protectionScore,
+    required this.presetLabel,
+    required this.shieldEnabled,
+    required this.onOpenRules,
+    this.onShareWeeklyReceipt,
     required this.heroCard,
     required this.onOpenUpgrade,
   });
@@ -667,15 +694,248 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (widget.isPro) {
-      return widget.heroCard;
-    }
-
+  Widget _slideShell({
+    required Key key,
+    required BuildContext context,
+    required Color accent,
+    required String badge,
+    required Widget child,
+  }) {
     final tokens = context.shieldColors;
     final theme = Theme.of(context);
+    return Container(
+      key: key,
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: accent.withValues(alpha: 0.38),
+          width: 1,
+        ),
+        gradient: RadialGradient(
+          center: Alignment.topRight,
+          radius: 1.4,
+          colors: [
+            accent.withValues(alpha: 0.12),
+            tokens.surface,
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: accent.withValues(alpha: 0.32)),
+            ),
+            child: Text(
+              badge,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shieldColors;
+    final theme = Theme.of(context);
+    final minutesSaved = widget.weeklyBlocked * 2;
+    final ruleRatio = widget.totalRules > 0
+        ? (widget.activeRuleCount / widget.totalRules).clamp(0.0, 1.0)
+        : 0.0;
+    final weeklyProgress = (widget.weeklyBlocked / 20.0).clamp(0.0, 1.0);
+
+    // Slide 2: Today's Defense
+    final todayCard = _slideShell(
+      key: const Key('hero_today_card'),
+      context: context,
+      accent: tokens.danger,
+      badge: "TODAY'S DEFENSE",
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${widget.blockedToday}',
+                style: CallShieldColors.tabular(
+                  theme.textTheme.displayMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: tokens.textPrimary,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.blockedToday == 1 ? 'call blocked' : 'calls blocked',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: tokens.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            widget.shieldEnabled
+                ? 'Active screening is keeping unwanted callers out today.'
+                : 'Protection is paused. Resume on slide 1 anytime.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 22),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _MiniMetricPill(
+                label: 'Score',
+                value: '${widget.protectionScore}/100',
+                accent: tokens.accent,
+              ),
+              _MiniMetricPill(
+                label: 'Preset',
+                value: widget.presetLabel,
+                accent: tokens.accentSecondary,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    // Slide 3: Rules Snapshot
+    final rulesCard = _slideShell(
+      key: const Key('hero_rules_card'),
+      context: context,
+      accent: tokens.accentSecondary,
+      badge: 'RULES SNAPSHOT',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '${widget.activeRuleCount} of ${widget.totalRules} layers active',
+            style: CallShieldColors.tabular(
+              theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: tokens.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Spam lookup, repeat-call windows, frequency guard & dual-SIM screening.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 18),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: ruleRatio,
+              minHeight: 7,
+              backgroundColor: tokens.surfaceElevated,
+              valueColor: AlwaysStoppedAnimation<Color>(tokens.accentSecondary),
+            ),
+          ),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: widget.onOpenRules,
+            icon: const Icon(Icons.rule_rounded, size: 18),
+            label: const Text('Manage Rules'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: tokens.accentSecondary,
+              side: BorderSide(
+                color: tokens.accentSecondary.withValues(alpha: 0.45),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // Slide 4: Weekly Peace-of-Mind
+    final weeklyCard = _slideShell(
+      key: const Key('hero_weekly_card'),
+      context: context,
+      accent: tokens.accent,
+      badge: 'WEEKLY PEACE-OF-MIND',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '~$minutesSaved min saved',
+            style: CallShieldColors.tabular(
+              theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: tokens.accent,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${widget.weeklyBlocked} unwanted ${widget.weeklyBlocked == 1 ? 'call' : 'calls'} blocked this week.',
+            style: CallShieldColors.tabular(
+              theme.textTheme.bodyMedium?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: weeklyProgress,
+              minHeight: 7,
+              backgroundColor: tokens.surfaceElevated,
+              valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (widget.onShareWeeklyReceipt != null)
+            FilledButton.icon(
+              onPressed: widget.onShareWeeklyReceipt,
+              icon: const Icon(Icons.ios_share_rounded, size: 17),
+              label: const Text('Share Weekly Receipt'),
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.accent,
+                foregroundColor: const Color(0xFF041410),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    // Slide 5 (Free only): restrained native-styled House Ad / Upgrade slide
     final sponsorCard = Container(
       key: const Key('hero_house_ad_card'),
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
@@ -769,6 +1029,14 @@ class _HeroCarouselState extends State<_HeroCarousel> {
       ),
     );
 
+    final slides = <Widget>[
+      widget.heroCard,
+      todayCard,
+      rulesCard,
+      weeklyCard,
+      if (!widget.isPro) sponsorCard,
+    ];
+
     return Column(
       children: [
         SizedBox(
@@ -776,17 +1044,15 @@ class _HeroCarouselState extends State<_HeroCarousel> {
           child: PageView(
             controller: _pageController,
             onPageChanged: (idx) => setState(() => _pageIndex = idx),
-            children: [
-              widget.heroCard,
-              sponsorCard,
-            ],
+            children: slides,
           ),
         ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(2, (idx) {
+          children: List.generate(slides.length, (idx) {
             final active = _pageIndex == idx;
+            final isSponsorSlide = !widget.isPro && idx == slides.length - 1;
             return AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -794,7 +1060,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
               height: 5,
               decoration: BoxDecoration(
                 color: active
-                    ? (idx == 1 ? tokens.proGold : tokens.accent)
+                    ? (isSponsorSlide ? tokens.proGold : tokens.accent)
                     : tokens.borderStrong,
                 borderRadius: BorderRadius.circular(999),
               ),
@@ -802,6 +1068,50 @@ class _HeroCarouselState extends State<_HeroCarousel> {
           }),
         ),
       ],
+    );
+  }
+}
+
+class _MiniMetricPill extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color accent;
+
+  const _MiniMetricPill({
+    required this.label,
+    required this.value,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.shieldColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: tokens.surfaceElevated,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$label: ',
+            style: TextStyle(fontSize: 12, color: tokens.textMuted),
+          ),
+          Text(
+            value,
+            style: CallShieldColors.tabular(
+              TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
