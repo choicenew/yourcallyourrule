@@ -528,34 +528,40 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: isCloudConnected
-                                      ? colorScheme.primaryContainer.withValues(alpha: 0.5)
-                                      : colorScheme.errorContainer.withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      isCloudConnected ? Icons.check_circle_rounded : Icons.cloud_off_rounded,
-                                      size: 14,
-                                      color: isCloudConnected ? colorScheme.primary : colorScheme.error,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      isCloudConnected
-                                          ? cloudDriverTitle
-                                          : l10n.configureCloudSyncService,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: isCloudConnected
+                                        ? colorScheme.primaryContainer.withValues(alpha: 0.5)
+                                        : colorScheme.errorContainer.withValues(alpha: 0.3),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        isCloudConnected ? Icons.check_circle_rounded : Icons.cloud_off_rounded,
+                                        size: 14,
                                         color: isCloudConnected ? colorScheme.primary : colorScheme.error,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          isCloudConnected
+                                              ? cloudDriverTitle
+                                              : l10n.configureCloudSyncService,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: isCloudConnected ? colorScheme.primary : colorScheme.error,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
