@@ -24,7 +24,7 @@ Future<void> main() async {
       }),
     );
     AppLogger.initialize();
-    await DatabaseService.instance.initialize();
+    DatabaseService();
   } catch (e) {
     debugPrint('CallShield initialization warning: $e');
   }
