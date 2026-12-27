@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pyro_ads_hub/pyro_ads_hub.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
 
 /// Refined gold PRO pill badge for subscribed users.
@@ -52,6 +54,28 @@ class AdBannerStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.shieldColors;
     final theme = Theme.of(context);
+    final hasLiveAdapter =
+        defaultAdsHub.arbitrator.resolveAvailableAdapter(AdTrafficTier.tier1) !=
+            null;
+
+    if (hasLiveAdapter) {
+      return Container(
+        key: const Key('callshield_ad_banner'),
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          border: Border(
+            top: BorderSide(color: tokens.border, width: 1),
+          ),
+        ),
+        child: const SafeArea(
+          top: false,
+          child: Center(
+            child: AdsBanner(tier: AdTrafficTier.tier1),
+          ),
+        ),
+      );
+    }
 
     return Container(
       key: const Key('callshield_ad_banner'),

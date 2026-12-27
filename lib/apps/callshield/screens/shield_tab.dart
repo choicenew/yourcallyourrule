@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pyro_house_ads/pyro_house_ads.dart';
 import 'package:yourcallyourrule/apps/callshield/models/callshield_models.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
 import 'package:yourcallyourrule/apps/callshield/widgets/shield_orb.dart';
@@ -936,6 +937,22 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     );
 
     // Slide 5 (Free only): restrained native-styled House Ad / Upgrade slide
+    final houseDecision = !widget.isPro
+        ? defaultHouseAdsManager.scheduler?.selectNextAd(
+            userState: defaultHouseAdsManager.currentUserState,
+          )
+        : null;
+    final houseItem = houseDecision?.item;
+    final houseBadge = houseItem?.badgeText != null
+        ? 'SPONSORED · ${houseItem!.badgeText!.toUpperCase()}'
+        : 'SPONSORED · PYRO CALL SHIELD';
+    final houseTitle = houseItem?.defaultTitle ?? 'Go Ad-Free & Custom DIY';
+    final houseDesc = houseItem?.defaultDesc ??
+        'Unlock custom presets, encrypted Cloud Sync, and zero ads with Monthly Pro.';
+    final houseIcon = houseItem?.icon ?? Icons.workspace_premium_rounded;
+    final houseCta =
+        houseDecision == null || houseDecision.isPrimary ? 'Explore Monthly Pro' : 'Learn More';
+
     final sponsorCard = Container(
       key: const Key('hero_house_ad_card'),
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
@@ -968,7 +985,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
               ),
             ),
             child: Text(
-              'SPONSORED · PYRO CALL SHIELD',
+              houseBadge,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: tokens.proGold,
                 fontWeight: FontWeight.w800,
@@ -987,14 +1004,14 @@ class _HeroCarouselState extends State<_HeroCarousel> {
               ),
             ),
             child: Icon(
-              Icons.workspace_premium_rounded,
+              houseIcon,
               size: 36,
               color: tokens.proGold,
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            'Go Ad-Free & Custom DIY',
+            houseTitle,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w700,
               color: tokens.textPrimary,
@@ -1003,7 +1020,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Unlock custom presets, encrypted Cloud Sync, and zero ads with Monthly Pro.',
+            houseDesc,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: tokens.textSecondary,
             ),
@@ -1011,7 +1028,13 @@ class _HeroCarouselState extends State<_HeroCarousel> {
           ),
           const SizedBox(height: 18),
           FilledButton(
-            onPressed: widget.onOpenUpgrade,
+            onPressed: () {
+              if (houseDecision != null && !houseDecision.isPrimary) {
+                defaultHouseAdsManager.handleAdAction(context, houseDecision);
+              } else {
+                widget.onOpenUpgrade();
+              }
+            },
             style: FilledButton.styleFrom(
               backgroundColor: tokens.proGold,
               foregroundColor: const Color(0xFF1A1405),
@@ -1020,9 +1043,9 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: const Text(
-              'Explore Monthly Pro',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            child: Text(
+              houseCta,
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
