@@ -597,7 +597,7 @@ void main() {
     final shieldScrollable = find.descendant(
       of: find.descendant(of: shieldTab, matching: find.byType(ListView)),
       matching: find.byType(Scrollable),
-    );
+    ).first;
     await tester.scrollUntilVisible(weeklyCard, 200, scrollable: shieldScrollable);
     await Scrollable.ensureVisible(tester.element(weeklyCard), alignment: 0.5);
     await tester.pump(const Duration(milliseconds: 200));
@@ -769,7 +769,7 @@ void main() {
     final shieldScrollable = find.descendant(
       of: find.descendant(of: shieldTab, matching: find.byType(ListView)),
       matching: find.byType(Scrollable),
-    );
+    ).first;
     final shareBtn = find.byKey(const Key('weekly_receipt_share_button'));
     await tester.scrollUntilVisible(shareBtn, 200, scrollable: shieldScrollable);
     await Scrollable.ensureVisible(tester.element(shareBtn), alignment: 0.5);

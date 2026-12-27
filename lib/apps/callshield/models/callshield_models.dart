@@ -17,6 +17,11 @@ enum SmartPreset {
     label: 'Quiet Focus',
     summary: 'Extended 60-min window with count guard enabled.',
     icon: Icons.bedtime_outlined,
+  ),
+  custom(
+    label: 'Custom',
+    summary: 'Your personalized defense rules & thresholds (Pro).',
+    icon: Icons.tune_rounded,
   );
 
   final String label;

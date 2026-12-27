@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yourcallyourrule/apps/callshield/models/callshield_models.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
 
-/// One-tap 3-segment Smart Preset selector (Balanced / Strict / Quiet Focus).
+/// One-tap Smart Preset selector (Balanced / Strict / Quiet Focus / Custom Pro).
 class SmartPresetSelector extends StatelessWidget {
   final SmartPreset selected;
   final bool enabled;
+  final bool isPro;
   final ValueChanged<SmartPreset> onChanged;
 
   const SmartPresetSelector({
     super.key,
     required this.selected,
     required this.enabled,
+    this.isPro = false,
     required this.onChanged,
   });
 
@@ -51,13 +53,16 @@ class SmartPresetSelector extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: tokens.border),
           ),
-          child: Row(
-            children: SmartPreset.values.map((preset) {
-              final isSelected = preset == selected;
-              return Expanded(
-                child: AnimatedContainer(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: SmartPreset.values.map((preset) {
+                final isSelected = preset == selected;
+                final isLocked = preset == SmartPreset.custom && !isPro;
+                return AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? (enabled
@@ -67,21 +72,24 @@ class SmartPresetSelector extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                     border: isSelected
                         ? Border.all(
-                            color: enabled
-                                ? tokens.accent.withValues(alpha: 0.45)
-                                : tokens.borderStrong,
+                            color: preset == SmartPreset.custom
+                                ? tokens.proGold.withValues(alpha: 0.55)
+                                : (enabled
+                                    ? tokens.accent.withValues(alpha: 0.45)
+                                    : tokens.borderStrong),
                           )
                         : null,
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
+                      key: Key('preset_${preset.name}'),
                       borderRadius: BorderRadius.circular(999),
                       onTap: () => onChanged(preset),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 10,
+                          horizontal: 12,
+                          vertical: 9,
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -90,34 +98,45 @@ class SmartPresetSelector extends StatelessWidget {
                             Icon(
                               preset.icon,
                               size: 14,
-                              color: isSelected && enabled
-                                  ? tokens.accent
-                                  : tokens.textSecondary,
+                              color: isLocked
+                                  ? tokens.proGold
+                                  : (isSelected && enabled
+                                      ? (preset == SmartPreset.custom
+                                          ? tokens.proGold
+                                          : tokens.accent)
+                                      : tokens.textSecondary),
                             ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                preset.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? tokens.textPrimary
-                                      : tokens.textSecondary,
-                                ),
+                            const SizedBox(width: 5),
+                            Text(
+                              preset.label,
+                              maxLines: 1,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isLocked
+                                    ? tokens.proGold
+                                    : (isSelected
+                                        ? tokens.textPrimary
+                                        : tokens.textSecondary),
                               ),
                             ),
+                            if (isLocked) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 11,
+                                color: tokens.proGold,
+                              ),
+                            ],
                           ],
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ),
         const SizedBox(height: 8),

@@ -284,6 +284,15 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
             );
         await ref.read(simSlotConfigProvider.notifier).disableSimSlotFilter(0);
         await ref.read(simSlotConfigProvider.notifier).disableSimSlotFilter(1);
+      case SmartPreset.custom:
+        final isPro = ref.read(isVipUserProvider);
+        if (!isPro) {
+          setState(() => _selectedPreset = SmartPreset.balanced);
+          _openSubscriptionSheet(false);
+          return;
+        }
+        // Custom DIY mode preserves the user's individually tailored rule settings.
+        break;
     }
   }
 
@@ -530,7 +539,18 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
       isMonthlySubscribed: isMonthlySubscribed,
     );
 
-    return Scaffold(
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_currentIndex != 0) {
+          if (_hapticsEnabled) {
+            HapticFeedback.selectionClick();
+          }
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(
@@ -801,6 +821,7 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

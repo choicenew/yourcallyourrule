@@ -78,120 +78,125 @@ class ShieldTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        // Hero Protection Command Card
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          decoration: BoxDecoration(
-            color: tokens.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: shieldEnabled
-                  ? statusAccent.withValues(alpha: 0.38)
-                  : tokens.border,
-              width: 1,
-            ),
-            gradient: RadialGradient(
-              center: Alignment.topCenter,
-              radius: 1.3,
-              colors: [
-                statusAccent.withValues(alpha: shieldEnabled ? 0.12 : 0.05),
-                tokens.surface,
-              ],
-            ),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusAccent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: statusAccent.withValues(alpha: 0.28),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: statusAccent,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              if (shieldEnabled)
-                                BoxShadow(
-                                  color: statusAccent.withValues(alpha: 0.55),
-                                  blurRadius: 6,
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          statusLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: statusAccent,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  Switch(
-                    key: const Key('shield_master_switch'),
-                    value: shieldEnabled,
-                    onChanged: onToggleShield,
-                  ),
+        // Hero Protection Command Card (swipeable carousel with tasteful House Ad slide for Free users)
+        _HeroCarousel(
+          isPro: isMonthlySubscribed,
+          onOpenUpgrade: onOpenUpgrade,
+          heroCard: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: shieldEnabled
+                    ? statusAccent.withValues(alpha: 0.38)
+                    : tokens.border,
+                width: 1,
+              ),
+              gradient: RadialGradient(
+                center: Alignment.topCenter,
+                radius: 1.3,
+                colors: [
+                  statusAccent.withValues(alpha: shieldEnabled ? 0.12 : 0.05),
+                  tokens.surface,
                 ],
               ),
-              const SizedBox(height: 6),
-              ShieldOrb(
-                enabled: shieldEnabled,
-                score: protectionScore,
-                isExpectedCallMode: _isExemptMode,
-                metrics: orbMetrics,
-                onTap: () => onToggleShield(!shieldEnabled),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                shieldEnabled ? 'Protection Active' : 'Protection Paused',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: tokens.textPrimary,
-                  letterSpacing: -0.5,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: statusAccent.withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: statusAccent,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                if (shieldEnabled)
+                                  BoxShadow(
+                                    color: statusAccent.withValues(alpha: 0.55),
+                                    blurRadius: 6,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            statusLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: statusAccent,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Switch(
+                      key: const Key('shield_master_switch'),
+                      value: shieldEnabled,
+                      onChanged: onToggleShield,
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                !shieldEnabled
-                    ? 'Tap the shield or switch to resume screening'
-                    : (_isExemptMode
-                        ? 'Unknown calls allowed · ${expectedCallMinutes}m'
-                        : 'All quiet · Score $protectionScore / 100'),
-                style: CallShieldColors.tabular(
-                  theme.textTheme.bodyMedium?.copyWith(
-                    color: _isExemptMode
-                        ? tokens.accentSecondary
-                        : tokens.textSecondary,
-                    fontWeight:
-                        _isExemptMode ? FontWeight.w600 : FontWeight.w400,
+                const SizedBox(height: 6),
+                ShieldOrb(
+                  enabled: shieldEnabled,
+                  score: protectionScore,
+                  isExpectedCallMode: _isExemptMode,
+                  metrics: orbMetrics,
+                  onTap: () => onToggleShield(!shieldEnabled),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  shieldEnabled ? 'Protection Active' : 'Protection Paused',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
+                    letterSpacing: -0.5,
                   ),
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  !shieldEnabled
+                      ? 'Tap the shield or switch to resume screening'
+                      : (_isExemptMode
+                          ? 'Unknown calls allowed · ${expectedCallMinutes}m'
+                          : 'All quiet · Score $protectionScore / 100'),
+                  style: CallShieldColors.tabular(
+                    theme.textTheme.bodyMedium?.copyWith(
+                      color: _isExemptMode
+                          ? tokens.accentSecondary
+                          : tokens.textSecondary,
+                      fontWeight:
+                          _isExemptMode ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -323,6 +328,7 @@ class ShieldTab extends StatelessWidget {
         SmartPresetSelector(
           selected: selectedPreset,
           enabled: shieldEnabled,
+          isPro: isMonthlySubscribed,
           onChanged: onSelectPreset,
         ),
         const SizedBox(height: 16),
@@ -632,6 +638,170 @@ class _QuickActionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HeroCarousel extends StatefulWidget {
+  final bool isPro;
+  final Widget heroCard;
+  final VoidCallback onOpenUpgrade;
+
+  const _HeroCarousel({
+    required this.isPro,
+    required this.heroCard,
+    required this.onOpenUpgrade,
+  });
+
+  @override
+  State<_HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<_HeroCarousel> {
+  final PageController _pageController = PageController();
+  int _pageIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.isPro) {
+      return widget.heroCard;
+    }
+
+    final tokens = context.shieldColors;
+    final theme = Theme.of(context);
+
+    final sponsorCard = Container(
+      key: const Key('hero_house_ad_card'),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: tokens.proGold.withValues(alpha: 0.45),
+          width: 1,
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            tokens.proGold.withValues(alpha: 0.14),
+            tokens.surface,
+          ],
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: tokens.proGoldSurface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: tokens.proGold.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Text(
+              'SPONSORED · PYRO CALL SHIELD',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: tokens.proGold,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: tokens.proGoldSurface,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: tokens.proGold.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Icon(
+              Icons.workspace_premium_rounded,
+              size: 36,
+              color: tokens.proGold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Go Ad-Free & Custom DIY',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: tokens.textPrimary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Unlock custom presets, encrypted Cloud Sync, and zero ads with Monthly Pro.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: tokens.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: widget.onOpenUpgrade,
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.proGold,
+              foregroundColor: const Color(0xFF1A1405),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: const Text(
+              'Explore Monthly Pro',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 404,
+          child: PageView(
+            controller: _pageController,
+            onPageChanged: (idx) => setState(() => _pageIndex = idx),
+            children: [
+              widget.heroCard,
+              sponsorCard,
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(2, (idx) {
+            final active = _pageIndex == idx;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: active ? 18 : 6,
+              height: 5,
+              decoration: BoxDecoration(
+                color: active
+                    ? (idx == 1 ? tokens.proGold : tokens.accent)
+                    : tokens.borderStrong,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 }
