@@ -84,14 +84,14 @@ class OmniSimSpamContentProvider : ContentProvider() {
         val cursor = MatrixCursor(COLUMNS, 1)
         val path = uri.path ?: ""
         if (path != PATH_CHECK && !path.endsWith(PATH_CHECK)) {
-            cursor.addRow(arrayOf("unknown", null, 0, "yourcallyourrule"))
+            cursor.addRow(arrayOf<Any?>("unknown", null, 0, "yourcallyourrule"))
             return cursor
         }
 
         val number = normalizeNumber(uri.getQueryParameter("number"))
         val simSlot = uri.getQueryParameter("sim")?.toIntOrNull()
         if (number.isEmpty()) {
-            cursor.addRow(arrayOf("unknown", null, 0, "yourcallyourrule"))
+            cursor.addRow(arrayOf<Any?>("unknown", null, 0, "yourcallyourrule"))
             return cursor
         }
 
@@ -102,19 +102,19 @@ class OmniSimSpamContentProvider : ContentProvider() {
             null
         }
         if (live != null && live.verdict != "unknown") {
-            cursor.addRow(arrayOf(live.verdict, live.label, live.score, live.source))
+            cursor.addRow(arrayOf<Any?>(live.verdict, live.label, live.score, live.source))
             return cursor
         }
 
         // 2. Cold-start / persisted local label fallback (SharedPreferences).
         val stored = readStoredLabel(number, simSlot)
         if (stored != null) {
-            cursor.addRow(arrayOf(stored.verdict, stored.label, stored.score, stored.source))
+            cursor.addRow(arrayOf<Any?>(stored.verdict, stored.label, stored.score, stored.source))
             return cursor
         }
 
         // 3. Fail open.
-        cursor.addRow(arrayOf("unknown", null, 0, live?.source ?: "yourcallyourrule"))
+        cursor.addRow(arrayOf<Any?>("unknown", null, 0, live?.source ?: "yourcallyourrule"))
         return cursor
     }
 
