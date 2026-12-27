@@ -1,24 +1,31 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pyro_ads_hub/pyro_ads_hub.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
 import 'package:yourcallyourrule/apps/callshield/models/callshield_models.dart';
 import 'package:yourcallyourrule/apps/callshield/theme/callshield_theme.dart';
 
-/// Tab 3: Real call activity log backed by `callLogsProvider`.
+/// Tab 3: Real call activity log backed by `callLogsProvider` with inline
+/// native ads for Free tier via `pyro_ads_hub`.
 class ActivityTab extends StatelessWidget {
   final CallActivityFilter selectedFilter;
   final List<CallLogEntry> entries;
   final bool isLoading;
+  final bool isPro;
   final ValueChanged<CallActivityFilter> onFilterChanged;
   final void Function(CallLogEntry entry, bool allow) onSetRuleForCaller;
+  final VoidCallback? onOpenUpgrade;
 
   const ActivityTab({
     super.key,
     required this.selectedFilter,
     required this.entries,
     this.isLoading = false,
+    this.isPro = false,
     required this.onFilterChanged,
     required this.onSetRuleForCaller,
+    this.onOpenUpgrade,
   });
 
   List<CallLogEntry> get _filteredEntries {
@@ -139,15 +146,49 @@ class ActivityTab extends StatelessWidget {
               ? const Center(child: CircularProgressIndicator())
               : filtered.isEmpty
                   ? _EmptyActivityState(filterLabel: selectedFilter.label)
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (ctx, index) {
-                        final entry = filtered[index];
-                        return _ActivityRow(
-                          entry: entry,
-                          onTap: () => _showDetailSheet(ctx, entry),
+                  : Builder(
+                      builder: (ctx) {
+                        final showInlineAds = !isPro &&
+                            defaultAdsHub.arbitrator
+                                    .resolveAvailableAdapter(
+                                        AdTrafficTier.tier1) !=
+                                null;
+                        const adInterval = 6;
+                        final adCount =
+                            showInlineAds ? filtered.length ~/ adInterval : 0;
+                        final totalCount = filtered.length + adCount;
+
+                        return ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          itemCount: totalCount,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (ctx, index) {
+                            if (showInlineAds &&
+                                (index + 1) % (adInterval + 1) == 0) {
+                              return Container(
+                                key: ValueKey('activity_inline_ad_$index'),
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: tokens.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: tokens.border),
+                                ),
+                                child: const AdsNative(
+                                  tier: AdTrafficTier.tier1,
+                                  style: NativeStyle.small,
+                                ),
+                              );
+                            }
+                            final entryIndex = showInlineAds
+                                ? index - (index ~/ (adInterval + 1))
+                                : index;
+                            final entry = filtered[entryIndex];
+                            return _ActivityRow(
+                              entry: entry,
+                              onTap: () => _showDetailSheet(ctx, entry),
+                            );
+                          },
                         );
                       },
                     ),

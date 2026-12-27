@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pyro_ads_hub/pyro_ads_hub.dart';
+import 'package:pyro_ads_protocol/pyro_ads_protocol.dart';
 import 'package:pyro_phone_call_history_protocol/pyro_phone_call_history_protocol.dart';
 import 'package:pyro_phone_rules_protocol/pyro_phone_rules_protocol.dart';
 import 'package:pyro_purchase_core/pyro_purchase_core.dart';
@@ -74,6 +76,8 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   static const String _notifyBlockedPrefKey = 'config_callshield_notify_blocked';
   static const String _logRetentionPrefKey = 'config_callshield_log_retention';
   static const String _hapticsPrefKey = 'config_callshield_haptics_enabled';
+  static const String _tempCloudUnlockPrefKey =
+      'config_callshield_temp_cloud_unlock_until';
 
   int _currentIndex = 0;
   bool? _manualShieldOverride;
@@ -82,6 +86,7 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
   bool _notifyBlockedEnabled = true;
   bool _hapticsEnabled = true;
   String _logRetention = '90 days';
+  DateTime? _tempCloudUnlockUntil;
   int? _expectedCallMinutes;
   Timer? _expectedCallTimer;
   CallActivityFilter _activityFilter = CallActivityFilter.all;
@@ -129,6 +134,7 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
       final notifyMap = await repo.getConfig(_notifyBlockedPrefKey);
       final retentionMap = await repo.getConfig(_logRetentionPrefKey);
       final hapticsMap = await repo.getConfig(_hapticsPrefKey);
+      final tempCloudMap = await repo.getConfig(_tempCloudUnlockPrefKey);
       if (!mounted) return;
       setState(() {
         if (overlayMap?['enabled'] is bool) {
@@ -142,6 +148,12 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
         }
         if (hapticsMap?['enabled'] is bool) {
           _hapticsEnabled = hapticsMap!['enabled'] as bool;
+        }
+        if (tempCloudMap?['iso'] is String) {
+          final parsed = DateTime.tryParse(tempCloudMap!['iso'] as String);
+          if (parsed != null && parsed.isAfter(DateTime.now())) {
+            _tempCloudUnlockUntil = parsed;
+          }
         }
       });
     } catch (e) {
@@ -309,6 +321,59 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
         ref.read(commercialProvider.notifier).updatePurchasedStatus(false);
       },
     );
+  }
+
+  Future<void> _watchRewardedAdForCloudSync() async {
+    if (_hapticsEnabled) {
+      HapticFeedback.selectionClick();
+    }
+    final adapter =
+        defaultAdsHub.arbitrator.resolveAvailableAdapter(AdTrafficTier.tier1);
+    if (adapter == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Rewarded video is unavailable right now. Subscribe Monthly Pro for unlimited Cloud Sync.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
+    var rewarded = false;
+    try {
+      await AdsRewarded.show(
+        onUserEarnedReward: (_) {
+          rewarded = true;
+        },
+      );
+    } catch (e) {
+      debugPrint('CallShield rewarded ad error: $e');
+    }
+
+    if (rewarded && mounted) {
+      final expiry = DateTime.now().add(const Duration(hours: 24));
+      setState(() => _tempCloudUnlockUntil = expiry);
+      try {
+        await ref.read(configRepositoryProvider).saveConfig(
+          _tempCloudUnlockPrefKey,
+          {'iso': expiry.toIso8601String()},
+        );
+      } catch (e) {
+        debugPrint('CallShield temp cloud unlock persist skipped: $e');
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Cloud Sync unlocked for 24 hours.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _applySimPolicy(SimPolicy policy) async {
@@ -746,11 +811,15 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                   selectedFilter: _activityFilter,
                   entries: callLogs,
                   isLoading: callLogsAsync.isLoading,
+                  isPro: isMonthlySubscribed,
                   onFilterChanged: (f) => setState(() => _activityFilter = f),
                   onSetRuleForCaller: _setRuleForCaller,
+                  onOpenUpgrade: () =>
+                      _openSubscriptionSheet(isMonthlySubscribed),
                 ),
                 SettingsTab(
                   isMonthlySubscribed: isMonthlySubscribed,
+                  tempCloudUnlockUntil: _tempCloudUnlockUntil,
                   overlayEnabled: _overlayEnabled,
                   notifyBlockedEnabled: _notifyBlockedEnabled,
                   hapticsEnabled: _hapticsEnabled,
@@ -764,6 +833,7 @@ class _CallShieldHomePageState extends ConsumerState<CallShieldHomePage> {
                   cloudStatusSubtitle: _formatCloudSubtitle(cloudStatusAsync),
                   onOpenSubscription: () =>
                       _openSubscriptionSheet(isMonthlySubscribed),
+                  onWatchAdUnlockCloud: _watchRewardedAdForCloudSync,
                   onOpenRules: () => setState(() => _currentIndex = 1),
                   onOpenCountryDatabases: () =>
                       showCountryDatabasesSheet(context),

@@ -12,6 +12,7 @@ const List<String> kLogRetentionOptions = [
 /// Tab 4: Monthly Pro subscription card, organized settings, health checklist, and support.
 class SettingsTab extends StatelessWidget {
   final bool isMonthlySubscribed;
+  final DateTime? tempCloudUnlockUntil;
   final bool overlayEnabled;
   final bool notifyBlockedEnabled;
   final bool hapticsEnabled;
@@ -24,6 +25,7 @@ class SettingsTab extends StatelessWidget {
   final ThemeMode themeMode;
   final String cloudStatusSubtitle;
   final VoidCallback onOpenSubscription;
+  final VoidCallback? onWatchAdUnlockCloud;
   final VoidCallback onOpenRules;
   final VoidCallback? onOpenCountryDatabases;
   final VoidCallback? onOpenPlugins;
@@ -37,6 +39,7 @@ class SettingsTab extends StatelessWidget {
   const SettingsTab({
     super.key,
     required this.isMonthlySubscribed,
+    this.tempCloudUnlockUntil,
     required this.overlayEnabled,
     this.notifyBlockedEnabled = true,
     this.hapticsEnabled = true,
@@ -49,6 +52,7 @@ class SettingsTab extends StatelessWidget {
     required this.themeMode,
     this.cloudStatusSubtitle = 'Shared database & backup active',
     required this.onOpenSubscription,
+    this.onWatchAdUnlockCloud,
     required this.onOpenRules,
     this.onOpenCountryDatabases,
     this.onOpenPlugins,
@@ -59,6 +63,12 @@ class SettingsTab extends StatelessWidget {
     required this.onLogRetentionChanged,
     required this.onThemeModeChanged,
   });
+
+  bool get _hasTempCloudAccess =>
+      tempCloudUnlockUntil != null &&
+      tempCloudUnlockUntil!.isAfter(DateTime.now());
+
+  bool get _isCloudUnlocked => isMonthlySubscribed || _hasTempCloudAccess;
 
   @override
   Widget build(BuildContext context) {
@@ -209,11 +219,12 @@ class SettingsTab extends StatelessWidget {
         _SettingsGroupCard(
           children: [
             ListTile(
+              key: const Key('settings_cloud_sync_tile'),
               leading: _IconBadge(
-                icon: isMonthlySubscribed
+                icon: _isCloudUnlocked
                     ? Icons.cloud_sync_outlined
                     : Icons.lock_outline_rounded,
-                color: isMonthlySubscribed ? tokens.accent : tokens.proGold,
+                color: _isCloudUnlocked ? tokens.accent : tokens.proGold,
               ),
               title: Text(
                 'Cloud Sync & Backup',
@@ -225,17 +236,23 @@ class SettingsTab extends StatelessWidget {
               subtitle: Text(
                 isMonthlySubscribed
                     ? cloudStatusSubtitle
-                    : 'Monthly subscription required',
+                    : (_hasTempCloudAccess
+                        ? 'Temporary pass · ${tempCloudUnlockUntil!.difference(DateTime.now()).inHours.clamp(1, 24)}h left'
+                        : 'Monthly subscription required'),
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: isMonthlySubscribed
+                  color: _isCloudUnlocked
                       ? tokens.accent
                       : tokens.textSecondary,
                 ),
               ),
-              trailing: isMonthlySubscribed
+              trailing: _isCloudUnlocked
                   ? Icon(Icons.chevron_right_rounded, color: tokens.textMuted)
                   : TextButton(
-                      onPressed: onOpenSubscription,
+                      onPressed: () => _showCloudUnlockSheetFromSettings(
+                        context: context,
+                        onOpenSubscription: onOpenSubscription,
+                        onWatchAdUnlockCloud: onWatchAdUnlockCloud,
+                      ),
                       style: TextButton.styleFrom(
                         foregroundColor: tokens.proGold,
                       ),
@@ -244,7 +261,13 @@ class SettingsTab extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
-              onTap: onOpenSubscription,
+              onTap: _isCloudUnlocked
+                  ? onOpenSubscription
+                  : () => _showCloudUnlockSheetFromSettings(
+                        context: context,
+                        onOpenSubscription: onOpenSubscription,
+                        onWatchAdUnlockCloud: onWatchAdUnlockCloud,
+                      ),
             ),
             Divider(height: 1, color: tokens.border),
             ListTile(
@@ -856,4 +879,115 @@ class _HealthRow extends StatelessWidget {
       ),
     );
   }
+}
+
+void _showCloudUnlockSheetFromSettings({
+  required BuildContext context,
+  required VoidCallback onOpenSubscription,
+  required VoidCallback? onWatchAdUnlockCloud,
+}) {
+  final tokens = context.shieldColors;
+  final theme = Theme.of(context);
+
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: tokens.proGoldSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: tokens.proGold.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.cloud_sync_rounded,
+                    color: tokens.proGold,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Unlock Cloud Sync',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Watch a short video for 24h access or go Pro',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            if (onWatchAdUnlockCloud != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('cloud_watch_ad_button'),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    onWatchAdUnlockCloud();
+                  },
+                  icon: const Icon(Icons.play_circle_outline_rounded, size: 20),
+                  label: const Text('Watch Video · 24h Cloud Pass'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: tokens.accent,
+                    side: BorderSide(
+                      color: tokens.accent.withValues(alpha: 0.45),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('cloud_upgrade_pro_button'),
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  onOpenSubscription();
+                },
+                icon: const Icon(Icons.workspace_premium_rounded, size: 20),
+                label: const Text('Subscribe Monthly Pro'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.proGold,
+                  foregroundColor: const Color(0xFF1A1405),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
